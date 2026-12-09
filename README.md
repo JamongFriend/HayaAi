@@ -26,7 +26,7 @@ sequenceDiagram
     participant C as ConsoleChatRunner
     participant S as AssistantService
     participant L as Gemini (LLM)
-    participant T as TodoTools
+    participant T as TodoTools → TodoService
     participant D as MySQL
 
     U->>C: "내일까지 이력서 수정하기 추가해줘"
@@ -50,14 +50,19 @@ sequenceDiagram
 ```
 src/main/java/io/github/JamongFriend/HayaAi
 ├─ HayaAiApplication.java
-├─ chat/
-│  ├─ AssistantService.java    ChatClient로 LLM 호출, 시스템 프롬프트, 시작 브리핑
-│  └─ ConsoleChatRunner.java   터미널 대화 루프 (시작 시 브리핑 → 입력 대기)
-└─ todo/
-   ├─ Todo.java                할 일 엔티티 (title, dueDate, done)
-   ├─ TodoRepository.java      JPA 리포지토리
-   └─ TodoTools.java           LLM이 호출하는 도구: today, listTodos, addTodo, completeTodo
+├─ presentation/                입구 (사용자·LLM의 요청을 받는 곳)
+│  ├─ ConsoleChatRunner.java    터미널 대화 루프 (시작 시 브리핑 → 입력 대기)
+│  └─ TodoTools.java            LLM이 호출하는 도구 (@Tool): today, listTodos, addTodo, completeTodo
+├─ application/                 서비스 (유스케이스, 트랜잭션)
+│  ├─ AssistantService.java     ChatClient로 LLM 호출, 시스템 프롬프트, 시작 브리핑
+│  ├─ AssistantTool.java        도구 클래스 표시용 인터페이스 (구현하면 자동 등록)
+│  └─ TodoService.java          할 일 조회·추가·완료 로직
+├─ domain/
+│  └─ Todo.java                 할 일 엔티티 (title, dueDate, done)
+└─ infrastructure/
+   └─ TodoRepository.java       JPA 리포지토리
 ```
+의존 방향: `presentation → application → domain ← infrastructure`
 
 ## 설계 포인트
 
@@ -66,8 +71,8 @@ src/main/java/io/github/JamongFriend/HayaAi
 `build.gradle`의 모델 starter와 API 키만 바꾸면 Gemini ↔ Claude ↔ Ollama(로컬)로 교체할 수 있고, `AssistantService`는 고칠 필요가 없습니다.
 
 ### 2. 도구 기반 데이터 접근
-LLM이 SQL을 만들거나 DB에 직접 접근하지 않습니다. `TodoTools`에 공개한 메서드만 호출할 수 있어서, 데이터를 다루는 범위와 검증은 백엔드가 책임집니다.
-새 기능은 `XxxTools` 클래스를 추가하는 방식으로 확장합니다.
+LLM이 SQL을 만들거나 DB에 직접 접근하지 않습니다. `TodoTools`에 공개한 메서드만 호출할 수 있어서, 데이터를 다루는 범위와 검증은 백엔드가 책임집니다. `TodoTools`는 입력 검증만 하고 실제 로직은 `TodoService`에 맡겨서, 나중에 REST API 같은 다른 입구가 생겨도 같은 서비스를 재사용합니다.
+새 도구는 `AssistantTool`을 구현한 `XxxTools` 클래스만 추가하면 `AssistantService` 수정 없이 자동으로 등록됩니다.
 
 ### 3. 장애 격리
 - LLM 호출이 실패해도(키 오류, 네트워크, 타임아웃) 앱은 종료되지 않습니다. 사용자에게 오류를 안내하고, 원인은 로그로 남깁니다.

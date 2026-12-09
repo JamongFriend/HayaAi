@@ -1,5 +1,6 @@
-package io.github.JamongFriend.HayaAi.todo;
+package io.github.JamongFriend.HayaAi.infrastructure;
 
+import io.github.JamongFriend.HayaAi.domain.Todo;
 import org.springframework.data.jpa.repository.JpaRepository;
 
 import java.util.List;

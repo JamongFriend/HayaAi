@@ -1,15 +1,16 @@
-package io.github.JamongFriend.HayaAi.chat;
+package io.github.JamongFriend.HayaAi.application;
 
-import io.github.JamongFriend.HayaAi.todo.TodoTools;
 import org.springframework.ai.chat.client.ChatClient;
 import org.springframework.stereotype.Service;
+
+import java.util.List;
 
 /**
  * LLM과 대화하는 핵심 서비스.
  *
  * ChatClient 는 Spring AI의 공통 인터페이스라서,
- * 의존성(starter)과 API 키만 바꾸면 Claude ↔ Gemini ↔ Ollama(로컬)로 교체된다.
- * 이 클래스 코드는 그대로 둔다.
+ * 의존성(starter)과 API 키만 바꾸면 Gemini ↔ Claude ↔ Ollama(로컬)로 교체된다.
+ * 도구는 AssistantTool 을 구현한 빈을 모두 주입받아 등록하므로, 도구가 늘어나도 이 클래스는 그대로 둔다.
  */
 @Service
 public class AssistantService {
@@ -22,19 +23,17 @@ public class AssistantService {
             """;
 
     private final ChatClient chatClient;
-    private final TodoTools todoTools;
 
-    public AssistantService(ChatClient.Builder builder, TodoTools todoTools) {
+    public AssistantService(ChatClient.Builder builder, List<AssistantTool> tools) {
         this.chatClient = builder
                 .defaultSystem(SYSTEM_PROMPT)
+                .defaultTools(tools.toArray())   // LLM이 필요하면 각 도구의 @Tool 메서드를 호출함
                 .build();
-        this.todoTools = todoTools;
     }
 
     public String ask(String userMessage) {
         return chatClient.prompt()
                 .user(userMessage)
-                .tools(todoTools)   // LLM이 필요하면 TodoTools 의 메서드를 호출함
                 .call()
                 .content();
     }

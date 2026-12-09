@@ -1,5 +1,6 @@
-package io.github.JamongFriend.HayaAi.chat;
+package io.github.JamongFriend.HayaAi.presentation;
 
+import io.github.JamongFriend.HayaAi.application.AssistantService;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.boot.CommandLineRunner;

@@ -1,4 +1,4 @@
-package io.github.JamongFriend.HayaAi.todo;
+package io.github.JamongFriend.HayaAi.domain;
 
 import jakarta.persistence.*;
 import java.time.LocalDate;
