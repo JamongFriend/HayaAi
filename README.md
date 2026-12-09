@@ -18,7 +18,8 @@ LLM 연동을 백엔드 관점에서 통제할 수 있게 만드는 것이 목�
 | Framework | Spring Boot 4.2, Spring Data JPA |
 | AI | Spring AI 2.1 (`ChatClient`, tool calling), Google Gemini (`gemini-2.5-flash`) |
 | DB | MySQL 8 |
-| Build | Gradle 9 |
+| Frontend | React 19, TypeScript, Vite (캘린더 화면) |
+| Build | Gradle 9 (React 빌드까지 포함), Node.js 26 LTS |
 
 ## 동작 흐름
 ```mermaid
@@ -54,8 +55,12 @@ HayaAi
 ├─ calendar/     캘린더 모듈 (할 일·일정 항목). assistant 를 참조하지 않아 단독 앱으로도 배포 가능
 ├─ assistant/    아이 모듈 (LLM 대화, 캘린더 도구, 캐릭터)
 ├─ app-haya/     실행 앱 = assistant + calendar. LLM 공급자, DB 드라이버, application.yml 결정
-└─ app-calendar/ 캘린더 전용 실행 앱 = calendar 만 (아이 코드·Spring AI 미포함)
+├─ app-calendar/ 캘린더 전용 실행 앱 = calendar + 캘린더 화면 (아이 코드·Spring AI 미포함)
+└─ frontend/
+   └─ calendar/  캘린더 화면 (React)
 ```
+- 백엔드와 프론트엔드는 **코드는 분리**(`calendar/` vs `frontend/calendar/`)하고, **배포는 실행 앱에서 하나로 합칩니다**(설치 파일 하나로 받는 PC 앱이므로).
+- 기능 모듈(`calendar`)은 화면을 갖지 않고 API만 제공합니다. 어떤 화면을 묶을지는 실행 앱이 정합니다 (하야아이는 나중에 캘린더 + 대화 화면을 따로 가짐).
 - 의존 방향: `app-haya → assistant → calendar` (calendar 는 아무것도 모름)
 - `app-calendar`의 빌드 결과물에는 아이 코드와 Spring AI가 들어가지 않습니다.
 
@@ -87,7 +92,14 @@ calendar/src/main/java/io/github/JamongFriend/HayaAi/calendar
 ├─ application/CalendarEntryService.java    조회(날짜·기간·미완료), 추가, 완료/취소, 수정, 삭제
 ├─ domain/CalendarEntry.java                캘린더 항목 엔티티 (date 필수, time 선택, content, done)
 └─ infrastructure/CalendarEntryRepository   JPA 리포지토리 (날짜 → 시각 → 등록 순 정렬)
+
+frontend/calendar/                          캘린더 화면 (React + TypeScript + Vite)
+├─ src/api/calendarApi.ts                   REST API 클라이언트 (서버 오류 Problem Details 처리)
+├─ src/hooks/useCalendarEntries.ts          한 달 화면 데이터 로드·추가·수정·완료·삭제
+├─ src/components/                          DayCell(날짜 칸), EntryItem(항목 한 줄), InlineInput(한 줄 입력)
+└─ src/lib/dates.ts                         월간 격자 계산, "15:00 회의" 입력 해석
 ```
+`app-calendar`를 빌드하면 Gradle 이 React 를 빌드해서 앱 jar 의 `static/`에 넣기 때문에, Spring Boot 가 API와 화면을 같은 주소에서 함께 제공합니다.
 캘린더 화면(REST API)과 아이(LLM 도구)가 같은 `CalendarEntryService`를 씁니다.
 
 | 메서드 | 경로 | 설명 |
@@ -130,6 +142,7 @@ API 키와 DB 계정은 환경변수로만 주입하고, 코드와 저장소에�
 
 ### 1. 준비
 - JDK 25
+- Node.js 26 LTS (캘린더 화면 빌드)
 - MySQL 8 서버 실행 (DB `hayaai`는 첫 실행 시 자동 생성, 테이블은 JPA가 생성)
 - Gemini API 키: https://aistudio.google.com 에서 발급
 
@@ -173,7 +186,14 @@ setx DB_PASSWORD "MySQL비밀번호"
 ```powershell
 .\gradlew.bat :app-calendar:bootRun
 ```
-`http://127.0.0.1:8080/api/entries?from=2026-12-01&to=2026-12-31` 로 확인할 수 있습니다. 포트는 `CALENDAR_PORT`로 바꿀 수 있고, DB는 하야아이와 같은 `hayaai`를 기본으로 씁니다.
+브라우저에서 `http://127.0.0.1:8080/` 을 엽니다. 날짜 칸을 더블클릭해서 적고(앞에 `15:00`을 쓰면 시각 일정), 체크로 완료, 항목 더블클릭으로 수정합니다.
+
+화면 개발 중에는 서버를 띄운 상태에서 화면만 따로 실행하면 저장할 때마다 바로 반영됩니다.
+```powershell
+cd frontend\calendar
+npm run dev      # http://localhost:5173 (/api 는 8080 으로 전달)
+```
+백엔드만 빠르게 빌드하려면 `.\gradlew.bat build -PskipWeb` (Node.js 불필요). 포트는 `CALENDAR_PORT`로 바꿀 수 있고, DB는 하야아이와 같은 `hayaai`를 기본으로 씁니다.
 
 ### 다른 캐릭터로 바꾸기
 1. `assistant/src/main/resources/personas/hayasaka-ai.yml`을 복사해서 같은 폴더에 `my-character.yml`을 만듭니다.
@@ -194,7 +214,7 @@ setx DB_PASSWORD "MySQL비밀번호"
 ## 로드맵
 - [ ] 1단계: 터미널에서 LLM과 대화 (코드 작성 완료, 실행 확인 전)
 - [ ] 2단계: tool calling으로 캘린더 항목 조회·추가·완료 (코드 작성 완료, 실행 확인 전)
-- [ ] 캘린더 1단계: 항목 도메인·서비스 (완료) → REST API (완료, 실행 확인 전) → 월간 달력 화면
+- [ ] 캘린더 1단계: 항목 도메인·서비스, REST API, 월간 달력 화면 (코드 완료, 실행 확인 전)
 - [ ] 3단계: Windows 부팅 시 자동 실행 + 데스크톱 알림, `@Scheduled`로 마감 임박 체크
 - [ ] 4단계: 도구 확장 (날씨 API, Google Calendar 연동)
 - [ ] 5단계: 대화 기억(Spring AI Chat Memory), 음성(STT/TTS)

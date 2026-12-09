@@ -1,4 +1,5 @@
 // 캘린더 모듈 (라이브러리). 단독 앱(app-calendar)으로도 쓰이므로 assistant 에 의존하면 안 된다.
+// 화면은 갖지 않는다 (API만). 어떤 화면을 묶을지는 실행 앱이 정한다.
 dependencies {
 	implementation 'org.springframework.boot:spring-boot-starter-data-jpa'
 	implementation 'org.springframework.boot:spring-boot-starter-webmvc'   // REST API
