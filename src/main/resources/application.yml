@@ -2,6 +2,10 @@ spring:
   application:
     name: HayaAi
 
+  # 비서 캐릭터: personas/ 폴더의 파일 하나를 불러온다. HAYA_PERSONA 환경변수로 다른 캐릭터 선택 가능
+  config:
+    import: classpath:personas/${HAYA_PERSONA:hayasaka-ai}.yml
+
   datasource:
     url: jdbc:mysql://${DB_HOST:localhost}:${DB_PORT:3306}/${DB_NAME:hayaai}?createDatabaseIfNotExist=true&serverTimezone=Asia/Seoul&characterEncoding=UTF-8
     username: ${DB_USERNAME:root}
@@ -22,3 +26,4 @@ spring:
 logging:
   level:
     root: WARN
+

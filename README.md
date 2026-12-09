@@ -58,9 +58,17 @@ src/main/java/io/github/JamongFriend/HayaAi
 │  ├─ AssistantTool.java        도구 클래스 표시용 인터페이스 (구현하면 자동 등록)
 │  └─ TodoService.java          할 일 조회·추가·완료 로직
 ├─ domain/
-│  └─ Todo.java                 할 일 엔티티 (title, dueDate, done)
-└─ infrastructure/
-   └─ TodoRepository.java       JPA 리포지토리
+│  ├─ Todo.java                 할 일 엔티티 (title, dueDate, done)
+│  └─ Persona.java              비서 캐릭터의 틀 (이름, 역할, 성격, 말투, 호칭, 예시 대사)
+├─ infrastructure/
+│  └─ TodoRepository.java       JPA 리포지토리
+└─ config/
+   └─ PersonaConfig.java        캐릭터 파일 → Persona 빈 생성
+
+src/main/resources
+├─ application.yml
+└─ personas/
+   └─ hayasaka-ai.yml           기본 캐릭터 (하야사카 아이)
 ```
 의존 방향: `presentation → application → domain ← infrastructure`
 
@@ -78,10 +86,14 @@ LLM이 SQL을 만들거나 DB에 직접 접근하지 않습니다. `TodoTools`�
 - LLM 호출이 실패해도(키 오류, 네트워크, 타임아웃) 앱은 종료되지 않습니다. 사용자에게 오류를 안내하고, 원인은 로그로 남깁니다.
 - 도구 입력이 잘못되면(예: 날짜 형식 오류) 예외 대신 오류 메시지를 LLM에게 돌려줍니다. LLM이 형식을 고쳐서 다시 호출할 수 있습니다.
 
-### 4. 설정과 비밀 값 분리
+### 4. 캐릭터는 데이터로, 규칙은 코드로
+시스템 프롬프트를 **캐릭터(`Persona`)**와 **운영 규칙(`RULES`)**으로 나눴습니다.
+캐릭터끼리 다른 것은 동작이 아니라 값(이름·성격·말투)이므로, 상속 대신 `Persona` 틀 하나에 캐릭터 파일의 값을 채워 객체를 만듭니다. 코드 수정 없이 캐릭터를 바꿀 수 있고, 도구 사용 같은 규칙은 코드에 고정해서 말투를 바꾸다 기능이 깨지지 않게 했습니다. 비어 있는 항목은 프롬프트에 넣지 않아 토큰을 아낍니다.
+
+### 5. 설정과 비밀 값 분리
 API 키와 DB 계정은 환경변수로만 주입하고, 코드와 저장소에는 남기지 않습니다.
 
-### 5. 테스트 격리
+### 6. 테스트 격리
 테스트에서는 `haya.console.enabled=false`로 콘솔 대화를 끕니다. 빌드할 때 실제 LLM이 호출되거나(토큰 비용) 입력을 기다리며 멈추지 않습니다.
 
 ## 실행 방법
@@ -107,6 +119,7 @@ setx DB_PASSWORD "MySQL비밀번호"
 | `DB_PASSWORD` | (빈 값) | MySQL 비밀번호 |
 | `DB_HOST` / `DB_PORT` | `localhost` / `3306` | MySQL 주소 |
 | `DB_NAME` | `hayaai` | 사용할 DB 이름 |
+| `HAYA_PERSONA` | `hayasaka-ai` | 사용할 캐릭터 파일 이름 (`personas/<이름>.yml`) |
 
 ### 3. 실행
 ```powershell
@@ -123,6 +136,13 @@ setx DB_PASSWORD "MySQL비밀번호"
 나> 할 일 뭐 남았어?
 나> 1번 끝냈어
 ```
+
+### 다른 캐릭터로 바꾸기
+1. `src/main/resources/personas/hayasaka-ai.yml`을 복사해서 `personas/my-character.yml`을 만듭니다.
+2. 이름, 역할, 성격, 말투, 호칭, 예시 대사를 원하는 대로 바꿉니다. `name`과 `role`은 필수입니다.
+3. 환경변수 `HAYA_PERSONA=my-character`를 설정하고 실행합니다.
+
+자바 코드는 수정할 필요가 없습니다.
 
 ### 테스트
 ```powershell
