@@ -1,0 +1,135 @@
+# HayaAi
+
+PC를 켜면 오늘 할 일을 브리핑하고, 대화로 할 일을 조회·추가·완료하는 개인 AI 비서 **하야사카 아이(Hayasaka Ai)**.
+
+LLM이 DB를 직접 다루지 않고 **백엔드가 정의한 도구(@Tool)만 호출**하게 설계해서,
+LLM 연동을 백엔드 관점에서 통제할 수 있게 만드는 것이 목표입니다.
+
+## 주요 기능
+- **시작 브리핑**: 앱이 실행되면 오늘 날짜와 마감이 가까운 할 일을 정리해서 알려줍니다.
+- **자연어로 할 일 관리**: "내일까지 이력서 수정하기 추가해줘"처럼 말하면 할 일을 조회·추가·완료합니다.
+- **날짜 해석**: "내일", "이번 주" 같은 표현을 `today` 도구로 실제 날짜로 바꿔서 저장합니다.
+
+## 기술 스택
+| 구분 | 사용 기술 |
+|---|---|
+| Language | Java 25 |
+| Framework | Spring Boot 4.2, Spring Data JPA |
+| AI | Spring AI 2.1 (`ChatClient`, tool calling), Google Gemini (`gemini-2.5-flash`) |
+| DB | MySQL 8 |
+| Build | Gradle 9 |
+
+## 동작 흐름
+```mermaid
+sequenceDiagram
+    participant U as 사용자 (콘솔)
+    participant C as ConsoleChatRunner
+    participant S as AssistantService
+    participant L as Gemini (LLM)
+    participant T as TodoTools
+    participant D as MySQL
+
+    U->>C: "내일까지 이력서 수정하기 추가해줘"
+    C->>S: ask(message)
+    S->>L: 시스템 프롬프트 + 메시지 + 도구 목록
+    L-->>S: today() 호출 요청
+    S->>T: today()
+    T-->>S: "2026-12-09"
+    L-->>S: addTodo("이력서 수정하기", "2026-12-10") 호출 요청
+    S->>T: addTodo(...)
+    T->>D: INSERT
+    T-->>S: "추가됨: #1 이력서 수정하기 (마감: 2026-12-10)"
+    S->>L: 도구 실행 결과 전달
+    L-->>S: 최종 답변
+    S-->>C: 답변 텍스트
+    C-->>U: "아이> 내일(12/10) 마감으로 추가했어요."
+```
+도구 호출 요청과 결과 전달은 Spring AI가 처리합니다. 애플리케이션 코드는 어떤 도구를 쓸 수 있는지만 등록합니다.
+
+## 프로젝트 구조
+```
+src/main/java/io/github/JamongFriend/HayaAi
+├─ HayaAiApplication.java
+├─ chat/
+│  ├─ AssistantService.java    ChatClient로 LLM 호출, 시스템 프롬프트, 시작 브리핑
+│  └─ ConsoleChatRunner.java   터미널 대화 루프 (시작 시 브리핑 → 입력 대기)
+└─ todo/
+   ├─ Todo.java                할 일 엔티티 (title, dueDate, done)
+   ├─ TodoRepository.java      JPA 리포지토리
+   └─ TodoTools.java           LLM이 호출하는 도구: today, listTodos, addTodo, completeTodo
+```
+
+## 설계 포인트
+
+### 1. LLM 공급자 추상화
+비즈니스 코드는 Spring AI의 `ChatClient`에만 의존하고, 특정 공급자의 SDK는 쓰지 않습니다.
+`build.gradle`의 모델 starter와 API 키만 바꾸면 Gemini ↔ Claude ↔ Ollama(로컬)로 교체할 수 있고, `AssistantService`는 고칠 필요가 없습니다.
+
+### 2. 도구 기반 데이터 접근
+LLM이 SQL을 만들거나 DB에 직접 접근하지 않습니다. `TodoTools`에 공개한 메서드만 호출할 수 있어서, 데이터를 다루는 범위와 검증은 백엔드가 책임집니다.
+새 기능은 `XxxTools` 클래스를 추가하는 방식으로 확장합니다.
+
+### 3. 장애 격리
+- LLM 호출이 실패해도(키 오류, 네트워크, 타임아웃) 앱은 종료되지 않습니다. 사용자에게 오류를 안내하고, 원인은 로그로 남깁니다.
+- 도구 입력이 잘못되면(예: 날짜 형식 오류) 예외 대신 오류 메시지를 LLM에게 돌려줍니다. LLM이 형식을 고쳐서 다시 호출할 수 있습니다.
+
+### 4. 설정과 비밀 값 분리
+API 키와 DB 계정은 환경변수로만 주입하고, 코드와 저장소에는 남기지 않습니다.
+
+### 5. 테스트 격리
+테스트에서는 `haya.console.enabled=false`로 콘솔 대화를 끕니다. 빌드할 때 실제 LLM이 호출되거나(토큰 비용) 입력을 기다리며 멈추지 않습니다.
+
+## 실행 방법
+
+### 1. 준비
+- JDK 25
+- MySQL 8 서버 실행 (DB `hayaai`는 첫 실행 시 자동 생성, 테이블은 JPA가 생성)
+- Gemini API 키: https://aistudio.google.com 에서 발급
+
+### 2. 환경변수 설정 (PowerShell)
+```powershell
+setx GEMINI_API_KEY "발급받은키"
+setx DB_USERNAME "root"
+setx DB_PASSWORD "MySQL비밀번호"
+```
+`setx`로 설정한 값은 **새로 연 터미널이나 IDE**부터 적용됩니다. IntelliJ에서는 Run Configuration의 Environment variables에 넣어도 됩니다.
+
+| 변수 | 기본값 | 설명 |
+|---|---|---|
+| `GEMINI_API_KEY` | (필수) | Gemini API 키 |
+| `GEMINI_MODEL` | `gemini-2.5-flash` | 사용할 Gemini 모델 |
+| `DB_USERNAME` | `root` | MySQL 사용자 |
+| `DB_PASSWORD` | (빈 값) | MySQL 비밀번호 |
+| `DB_HOST` / `DB_PORT` | `localhost` / `3306` | MySQL 주소 |
+| `DB_NAME` | `hayaai` | 사용할 DB 이름 |
+
+### 3. 실행
+```powershell
+.\gradlew.bat bootRun --console=plain
+```
+또는 IntelliJ에서 `HayaAiApplication`을 실행합니다. `exit`를 입력하면 종료됩니다.
+
+### 대화 예시
+```
+=== 오늘의 브리핑 ===
+(오늘 날짜와 남은 할 일 요약)
+
+나> 내일까지 이력서 수정하기 추가해줘
+나> 할 일 뭐 남았어?
+나> 1번 끝냈어
+```
+
+### 테스트
+```powershell
+.\gradlew.bat test
+```
+현재 테스트(`contextLoads`)는 스프링 컨텍스트 전체를 띄우기 때문에 **MySQL이 실행 중이어야** 통과합니다.
+
+## 로드맵
+- [ ] 1단계: 터미널에서 LLM과 대화 (코드 작성 완료, 실행 확인 전)
+- [ ] 2단계: tool calling으로 할 일 조회·추가·완료 (코드 작성 완료, 실행 확인 전)
+- [ ] 3단계: Windows 부팅 시 자동 실행 + 데스크톱 알림, `@Scheduled`로 마감 임박 체크
+- [ ] 4단계: 도구 확장 (날씨 API, Google Calendar 연동)
+- [ ] 5단계: 대화 기억(Spring AI Chat Memory), 음성(STT/TTS)
+- [ ] 운영: 응답 지연·재시도, 토큰 사용량 로깅
+- [ ] 테스트: Testcontainers로 DB 의존 테스트, 도구 단위 테스트
