@@ -1,13 +1,14 @@
 # HayaAi
 
-PC를 켜면 오늘 할 일을 브리핑하고, 대화로 할 일을 조회·추가·완료하는 개인 AI 비서 **하야사카 아이(Hayasaka Ai)**.
+직접 만든 캘린더에 일정과 할 일을 적어 두면, PC를 켤 때 브리핑하고 대화로 조회·추가·완료해 주는 개인 AI 비서 **하야사카 아이(Hayasaka Ai)**.
 
 LLM이 DB를 직접 다루지 않고 **백엔드가 정의한 도구(@Tool)만 호출**하게 설계해서,
 LLM 연동을 백엔드 관점에서 통제할 수 있게 만드는 것이 목표입니다.
 
 ## 주요 기능
-- **시작 브리핑**: 앱이 실행되면 오늘 날짜와 마감이 가까운 할 일을 정리해서 알려줍니다.
-- **자연어로 할 일 관리**: "내일까지 이력서 수정하기 추가해줘"처럼 말하면 할 일을 조회·추가·완료합니다.
+- **캘린더**: 날짜 칸에 할 일과 일정을 적는 달력. 날짜는 필수, 시각은 선택입니다. (화면은 개발 중)
+- **시작 브리핑**: 앱이 실행되면 오늘의 일정과 할 일, 지난 날짜에 못 끝낸 항목을 정리해서 알려줍니다.
+- **자연어로 캘린더 관리**: "내일 3시에 팀 회의 추가해줘"처럼 말하면 캘린더 항목을 조회·추가·완료합니다. 캘린더 화면과 같은 데이터입니다.
 - **날짜 해석**: "내일", "이번 주" 같은 표현을 `today` 도구로 실제 날짜로 바꿔서 저장합니다.
 
 ## 기술 스택
@@ -26,7 +27,7 @@ sequenceDiagram
     participant C as ConsoleChatRunner
     participant S as AssistantService
     participant L as Gemini (LLM)
-    participant T as TodoTools → TodoService
+    participant T as CalendarTools → CalendarEntryService
     participant D as MySQL
 
     U->>C: "내일까지 이력서 수정하기 추가해줘"
@@ -35,8 +36,8 @@ sequenceDiagram
     L-->>S: today() 호출 요청
     S->>T: today()
     T-->>S: "2026-12-09"
-    L-->>S: addTodo("이력서 수정하기", "2026-12-10") 호출 요청
-    S->>T: addTodo(...)
+    L-->>S: addEntry("이력서 수정하기", "2026-12-10") 호출 요청
+    S->>T: addEntry(...)
     T->>D: INSERT
     T-->>S: "추가됨: #1 이력서 수정하기 (마감: 2026-12-10)"
     S->>L: 도구 실행 결과 전달
@@ -50,28 +51,25 @@ sequenceDiagram
 Gradle 멀티 모듈입니다. 기능 모듈을 조합해서 실행 앱을 만듭니다.
 ```
 HayaAi
-├─ calendar/     캘린더 모듈 (일정). assistant 를 참조하지 않아 단독 앱으로도 배포 가능  ← 구현 예정
-├─ assistant/    아이 모듈 (LLM 대화, 할 일, 캐릭터)
-└─ app-haya/     실행 앱 = assistant + calendar. LLM 공급자, DB 드라이버, application.yml 결정
+├─ calendar/     캘린더 모듈 (할 일·일정 항목). assistant 를 참조하지 않아 단독 앱으로도 배포 가능
+├─ assistant/    아이 모듈 (LLM 대화, 캘린더 도구, 캐릭터)
+├─ app-haya/     실행 앱 = assistant + calendar. LLM 공급자, DB 드라이버, application.yml 결정
+└─ app-calendar/ 캘린더 전용 실행 앱 = calendar 만 (아이 코드·Spring AI 미포함)
 ```
 - 의존 방향: `app-haya → assistant → calendar` (calendar 는 아무것도 모름)
-- 캘린더만 필요한 사용자를 위한 `app-calendar`(calendar 만 포함)는 필요해지면 추가합니다. 빌드 결과물에 아이 코드가 들어가지 않습니다.
+- `app-calendar`의 빌드 결과물에는 아이 코드와 Spring AI가 들어가지 않습니다.
 
 ### assistant 모듈
 ```
 assistant/src/main/java/io/github/JamongFriend/HayaAi/assistant
 ├─ presentation/                입구 (사용자·LLM의 요청을 받는 곳)
 │  ├─ ConsoleChatRunner.java    터미널 대화 루프 (시작 시 브리핑 → 입력 대기)
-│  └─ TodoTools.java            LLM이 호출하는 도구 (@Tool): today, listTodos, addTodo, completeTodo
+│  └─ CalendarTools.java        LLM이 호출하는 캘린더 도구 (@Tool): now, listEntriesOn, listEntriesBetween, listPendingEntries, addEntry, completeEntry
 ├─ application/                 서비스 (유스케이스, 트랜잭션)
 │  ├─ AssistantService.java     ChatClient로 LLM 호출, 시스템 프롬프트, 시작 브리핑
-│  ├─ AssistantTool.java        도구 클래스 표시용 인터페이스 (구현하면 자동 등록)
-│  └─ TodoService.java          할 일 조회·추가·완료 로직
+│  └─ AssistantTool.java        도구 클래스 표시용 인터페이스 (구현하면 자동 등록)
 ├─ domain/
-│  ├─ Todo.java                 할 일 엔티티 (title, dueDate, done)
 │  └─ Persona.java              비서 캐릭터의 틀 (이름, 역할, 성격, 말투, 호칭, 예시 대사)
-├─ infrastructure/
-│  └─ TodoRepository.java       JPA 리포지토리
 └─ config/
    └─ PersonaConfig.java        캐릭터 파일 → Persona 빈 생성
 
@@ -80,6 +78,30 @@ app-haya/src/main/resources/application.yml             실행 설정 (DB, LLM, 
 ```
 레이어 의존 방향: `presentation → application → domain ← infrastructure`
 
+### calendar 모듈
+```
+calendar/src/main/java/io/github/JamongFriend/HayaAi/calendar
+├─ presentation/CalendarEntryController     REST API (아래 표)
+├─ presentation/CalendarApiExceptionHandler 오류 응답을 RFC 9457 Problem Details 로 통일
+├─ presentation/dto/                        요청·응답 DTO (엔티티를 API로 직접 노출하지 않음)
+├─ application/CalendarEntryService.java    조회(날짜·기간·미완료), 추가, 완료/취소, 수정, 삭제
+├─ domain/CalendarEntry.java                캘린더 항목 엔티티 (date 필수, time 선택, content, done)
+└─ infrastructure/CalendarEntryRepository   JPA 리포지토리 (날짜 → 시각 → 등록 순 정렬)
+```
+캘린더 화면(REST API)과 아이(LLM 도구)가 같은 `CalendarEntryService`를 씁니다.
+
+| 메서드 | 경로 | 설명 |
+|---|---|---|
+| GET | `/api/entries?from=2026-12-01&to=2026-12-31` | 기간 조회 (최대 366일) |
+| POST | `/api/entries` | 추가 → 201 + Location |
+| PUT | `/api/entries/{id}` | 날짜·시각·내용 수정 |
+| PUT / DELETE | `/api/entries/{id}/done` | 완료 체크 / 해제 (멱등) |
+| DELETE | `/api/entries/{id}` | 삭제 → 204 |
+
+요청 예: `{"date": "2026-12-10", "time": "15:00", "content": "팀 회의"}` (시각 없는 할 일은 `time` 생략)
+
+API 서버는 `127.0.0.1`에만 열려 있어 같은 네트워크의 다른 기기에서 접근할 수 없습니다.
+
 ## 설계 포인트
 
 ### 1. LLM 공급자 추상화
@@ -87,7 +109,7 @@ app-haya/src/main/resources/application.yml             실행 설정 (DB, LLM, 
 `app-haya/build.gradle`의 모델 starter와 API 키만 바꾸면 Gemini ↔ Claude ↔ Ollama(로컬)로 교체할 수 있고, `AssistantService`는 고칠 필요가 없습니다.
 
 ### 2. 도구 기반 데이터 접근
-LLM이 SQL을 만들거나 DB에 직접 접근하지 않습니다. `TodoTools`에 공개한 메서드만 호출할 수 있어서, 데이터를 다루는 범위와 검증은 백엔드가 책임집니다. `TodoTools`는 입력 검증만 하고 실제 로직은 `TodoService`에 맡겨서, 나중에 REST API 같은 다른 입구가 생겨도 같은 서비스를 재사용합니다.
+LLM이 SQL을 만들거나 DB에 직접 접근하지 않습니다. `CalendarTools`에 공개한 메서드만 호출할 수 있어서, 데이터를 다루는 범위와 검증은 백엔드가 책임집니다. `CalendarTools`는 입력 검증만 하고 실제 로직은 `CalendarEntryService`에 맡겨서, 나중에 REST API 같은 다른 입구가 생겨도 같은 서비스를 재사용합니다.
 새 도구는 `AssistantTool`을 구현한 `XxxTools` 클래스만 추가하면 `AssistantService` 수정 없이 자동으로 등록됩니다.
 
 ### 3. 장애 격리
@@ -138,12 +160,20 @@ setx DB_PASSWORD "MySQL비밀번호"
 ### 대화 예시
 ```
 === 오늘의 브리핑 ===
-(오늘 날짜와 남은 할 일 요약)
+(오늘의 일정·할 일, 못 끝낸 항목 요약)
 
 나> 내일까지 이력서 수정하기 추가해줘
+나> 내일 3시에 팀 회의 추가해줘
+나> 이번 주 일정 알려줘
 나> 할 일 뭐 남았어?
 나> 1번 끝냈어
 ```
+
+### 캘린더만 실행
+```powershell
+.\gradlew.bat :app-calendar:bootRun
+```
+`http://127.0.0.1:8080/api/entries?from=2026-12-01&to=2026-12-31` 로 확인할 수 있습니다. 포트는 `CALENDAR_PORT`로 바꿀 수 있고, DB는 하야아이와 같은 `hayaai`를 기본으로 씁니다.
 
 ### 다른 캐릭터로 바꾸기
 1. `assistant/src/main/resources/personas/hayasaka-ai.yml`을 복사해서 같은 폴더에 `my-character.yml`을 만듭니다.
@@ -158,12 +188,13 @@ setx DB_PASSWORD "MySQL비밀번호"
 ```
 모듈 단위 테스트(`assistant`)는 DB와 LLM 없이 실행됩니다. `app-haya`의 `contextLoads`는 스프링 컨텍스트 전체를 띄우기 때문에 **MySQL이 실행 중이어야** 통과합니다.
 ```powershell
-.\gradlew.bat :assistant:test   # DB 없이 실행 가능
+.\gradlew.bat :assistant:test :calendar:test   # DB 없이 실행 가능
 ```
 
 ## 로드맵
 - [ ] 1단계: 터미널에서 LLM과 대화 (코드 작성 완료, 실행 확인 전)
-- [ ] 2단계: tool calling으로 할 일 조회·추가·완료 (코드 작성 완료, 실행 확인 전)
+- [ ] 2단계: tool calling으로 캘린더 항목 조회·추가·완료 (코드 작성 완료, 실행 확인 전)
+- [ ] 캘린더 1단계: 항목 도메인·서비스 (완료) → REST API (완료, 실행 확인 전) → 월간 달력 화면
 - [ ] 3단계: Windows 부팅 시 자동 실행 + 데스크톱 알림, `@Scheduled`로 마감 임박 체크
 - [ ] 4단계: 도구 확장 (날씨 API, Google Calendar 연동)
 - [ ] 5단계: 대화 기억(Spring AI Chat Memory), 음성(STT/TTS)

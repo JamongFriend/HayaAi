@@ -4,6 +4,7 @@ apply plugin: 'org.springframework.boot'
 dependencies {
 	implementation project(':assistant')
 	implementation project(':calendar')
+	implementation 'org.springframework.boot:spring-boot-starter'   // 실행 클래스(@SpringBootApplication)용. 모듈의 implementation 의존성은 전파되지 않으므로 앱이 직접 선언
 
 	// LLM 공급자: 이 한 줄만 바꾸면 Gemini ↔ Claude ↔ Ollama 교체 (assistant 코드는 그대로)
 	implementation 'org.springframework.ai:spring-ai-starter-model-google-genai'

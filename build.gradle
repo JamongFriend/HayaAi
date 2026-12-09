@@ -41,6 +41,13 @@ subprojects {
 		testRuntimeOnly 'org.junit.platform:junit-platform-launcher'
 	}
 
+	// 메서드 파라미터 이름을 클래스 파일에 남긴다.
+	// Spring Boot 플러그인은 실행 앱 모듈에만 자동으로 넣어 주므로, 라이브러리 모듈에도 직접 켠다.
+	// 없으면 @PathVariable/@RequestParam 이름을 못 찾고(400), LLM 도구 파라미터 이름이 arg0, arg1 이 된다.
+	tasks.withType(JavaCompile).configureEach {
+		options.compilerArgs << '-parameters'
+	}
+
 	tasks.named('test') {
 		useJUnitPlatform()
 	}

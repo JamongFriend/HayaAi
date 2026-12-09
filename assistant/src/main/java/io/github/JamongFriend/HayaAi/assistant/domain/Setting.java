@@ -6,7 +6,7 @@ package io.github.JamongFriend.HayaAi.assistant.domain;
  * 범위: "사용자 선호값"만 둔다
  * - 여기 두는 것  : 시작 동작, 창 동작, 알림, 음성 사용 여부
  * - 여기 두지 않는 것
- *   - 저장된 할 일/일정        → Todo (DB)
+ *   - 저장된 할 일/일정        → CalendarEntry (calendar 모듈)
  *   - 일정별 알림 시간         → Notification (여기 값은 "기본값"일 뿐)
  *   - 대화 기억                → ChatMessage (5단계)
  *   - 캐릭터 이름/말투/목소리  → Persona (캐릭터 파일, 실행 중 고정)
