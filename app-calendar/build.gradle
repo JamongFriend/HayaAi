@@ -1,0 +1,10 @@
+// 캘린더 전용 실행 앱: calendar 모듈만 포함한다 (아이 코드, Spring AI 는 들어가지 않음)
+apply plugin: 'org.springframework.boot'
+
+dependencies {
+	implementation project(':calendar')
+	implementation 'org.springframework.boot:spring-boot-starter'   // 실행 클래스(@SpringBootApplication)용. 모듈의 implementation 의존성은 전파되지 않으므로 앱이 직접 선언
+	runtimeOnly 'com.mysql:mysql-connector-j'
+
+	testImplementation 'org.springframework.boot:spring-boot-starter-test'
+}
