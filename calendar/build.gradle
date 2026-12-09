@@ -1,0 +1,6 @@
+// 캘린더 모듈 (라이브러리). 단독 앱(app-calendar)으로도 쓰이므로 assistant 에 의존하면 안 된다.
+dependencies {
+	implementation 'org.springframework.boot:spring-boot-starter-data-jpa'
+
+	testImplementation 'org.springframework.boot:spring-boot-starter-test'
+}

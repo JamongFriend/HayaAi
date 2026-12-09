@@ -47,9 +47,19 @@ sequenceDiagram
 도구 호출 요청과 결과 전달은 Spring AI가 처리합니다. 애플리케이션 코드는 어떤 도구를 쓸 수 있는지만 등록합니다.
 
 ## 프로젝트 구조
+Gradle 멀티 모듈입니다. 기능 모듈을 조합해서 실행 앱을 만듭니다.
 ```
-src/main/java/io/github/JamongFriend/HayaAi
-├─ HayaAiApplication.java
+HayaAi
+├─ calendar/     캘린더 모듈 (일정). assistant 를 참조하지 않아 단독 앱으로도 배포 가능  ← 구현 예정
+├─ assistant/    아이 모듈 (LLM 대화, 할 일, 캐릭터)
+└─ app-haya/     실행 앱 = assistant + calendar. LLM 공급자, DB 드라이버, application.yml 결정
+```
+- 의존 방향: `app-haya → assistant → calendar` (calendar 는 아무것도 모름)
+- 캘린더만 필요한 사용자를 위한 `app-calendar`(calendar 만 포함)는 필요해지면 추가합니다. 빌드 결과물에 아이 코드가 들어가지 않습니다.
+
+### assistant 모듈
+```
+assistant/src/main/java/io/github/JamongFriend/HayaAi/assistant
 ├─ presentation/                입구 (사용자·LLM의 요청을 받는 곳)
 │  ├─ ConsoleChatRunner.java    터미널 대화 루프 (시작 시 브리핑 → 입력 대기)
 │  └─ TodoTools.java            LLM이 호출하는 도구 (@Tool): today, listTodos, addTodo, completeTodo
@@ -65,18 +75,16 @@ src/main/java/io/github/JamongFriend/HayaAi
 └─ config/
    └─ PersonaConfig.java        캐릭터 파일 → Persona 빈 생성
 
-src/main/resources
-├─ application.yml
-└─ personas/
-   └─ hayasaka-ai.yml           기본 캐릭터 (하야사카 아이)
+assistant/src/main/resources/personas/hayasaka-ai.yml   기본 캐릭터 (하야사카 아이)
+app-haya/src/main/resources/application.yml             실행 설정 (DB, LLM, 캐릭터 선택)
 ```
-의존 방향: `presentation → application → domain ← infrastructure`
+레이어 의존 방향: `presentation → application → domain ← infrastructure`
 
 ## 설계 포인트
 
 ### 1. LLM 공급자 추상화
-비즈니스 코드는 Spring AI의 `ChatClient`에만 의존하고, 특정 공급자의 SDK는 쓰지 않습니다.
-`build.gradle`의 모델 starter와 API 키만 바꾸면 Gemini ↔ Claude ↔ Ollama(로컬)로 교체할 수 있고, `AssistantService`는 고칠 필요가 없습니다.
+비즈니스 코드는 Spring AI의 `ChatClient`에만 의존하고, 특정 공급자의 SDK는 쓰지 않습니다. 모듈 수준에서도 assistant 모듈은 공급자 중립 API(`spring-ai-client-chat`)만 의존하고, 어떤 공급자를 쓸지는 실행 앱이 정합니다.
+`app-haya/build.gradle`의 모델 starter와 API 키만 바꾸면 Gemini ↔ Claude ↔ Ollama(로컬)로 교체할 수 있고, `AssistantService`는 고칠 필요가 없습니다.
 
 ### 2. 도구 기반 데이터 접근
 LLM이 SQL을 만들거나 DB에 직접 접근하지 않습니다. `TodoTools`에 공개한 메서드만 호출할 수 있어서, 데이터를 다루는 범위와 검증은 백엔드가 책임집니다. `TodoTools`는 입력 검증만 하고 실제 로직은 `TodoService`에 맡겨서, 나중에 REST API 같은 다른 입구가 생겨도 같은 서비스를 재사용합니다.
@@ -123,9 +131,9 @@ setx DB_PASSWORD "MySQL비밀번호"
 
 ### 3. 실행
 ```powershell
-.\gradlew.bat bootRun --console=plain
+.\gradlew.bat :app-haya:bootRun --console=plain
 ```
-또는 IntelliJ에서 `HayaAiApplication`을 실행합니다. `exit`를 입력하면 종료됩니다.
+또는 IntelliJ에서 `app-haya` 모듈의 `HayaAiApplication`을 실행합니다. `exit`를 입력하면 종료됩니다.
 
 ### 대화 예시
 ```
@@ -138,7 +146,7 @@ setx DB_PASSWORD "MySQL비밀번호"
 ```
 
 ### 다른 캐릭터로 바꾸기
-1. `src/main/resources/personas/hayasaka-ai.yml`을 복사해서 `personas/my-character.yml`을 만듭니다.
+1. `assistant/src/main/resources/personas/hayasaka-ai.yml`을 복사해서 같은 폴더에 `my-character.yml`을 만듭니다.
 2. 이름, 역할, 성격, 말투, 호칭, 예시 대사를 원하는 대로 바꿉니다. `name`과 `role`은 필수입니다.
 3. 환경변수 `HAYA_PERSONA=my-character`를 설정하고 실행합니다.
 
@@ -148,7 +156,10 @@ setx DB_PASSWORD "MySQL비밀번호"
 ```powershell
 .\gradlew.bat test
 ```
-현재 테스트(`contextLoads`)는 스프링 컨텍스트 전체를 띄우기 때문에 **MySQL이 실행 중이어야** 통과합니다.
+모듈 단위 테스트(`assistant`)는 DB와 LLM 없이 실행됩니다. `app-haya`의 `contextLoads`는 스프링 컨텍스트 전체를 띄우기 때문에 **MySQL이 실행 중이어야** 통과합니다.
+```powershell
+.\gradlew.bat :assistant:test   # DB 없이 실행 가능
+```
 
 ## 로드맵
 - [ ] 1단계: 터미널에서 LLM과 대화 (코드 작성 완료, 실행 확인 전)

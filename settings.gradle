@@ -1,1 +1,9 @@
 rootProject.name = 'HayaAi'
+
+// 기능 모듈: 다른 모듈에 가져다 쓰는 라이브러리 (실행 불가)
+include 'calendar'    // 캘린더: 일정 도메인/서비스/API/화면. assistant 를 절대 참조하지 않는다
+include 'assistant'   // 아이: LLM, 할 일, 페르소나. calendar 에 의존할 수 있다
+
+// 실행 앱: 기능 모듈을 조합해서 실제로 배포하는 프로그램
+include 'app-haya'    // 하야아이 = assistant + calendar
+// include 'app-calendar'  // 캘린더 전용 앱 = calendar (필요해지면 추가)

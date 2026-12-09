@@ -1,49 +1,47 @@
+// 루트: 모든 모듈의 공통 설정만 둔다. 실제 코드는 각 모듈에 있다.
 plugins {
-	id 'java'
-	id 'org.springframework.boot' version '4.2.0'
-	id 'io.spring.dependency-management' version '1.1.7'
-}
-
-group = 'io.github.JamongFriend'
-version = '0.0.1-SNAPSHOT'
-
-java {
-	toolchain {
-		languageVersion = JavaLanguageVersion.of(25)
-	}
-}
-
-repositories {
-	mavenCentral()
+	id 'org.springframework.boot' version '4.2.0' apply false   // 실행 앱 모듈에서만 적용
+	id 'io.spring.dependency-management' version '1.1.7' apply false
 }
 
 ext {
 	set('springAiVersion', "2.1.0")
 }
 
-dependencies {
-	implementation 'org.springframework.boot:spring-boot-starter-data-jpa'
-	implementation 'org.springframework.ai:spring-ai-starter-model-google-genai'
-	compileOnly 'org.projectlombok:lombok'
-	runtimeOnly 'com.mysql:mysql-connector-j'
-	annotationProcessor 'org.projectlombok:lombok'
-	testImplementation 'org.springframework.boot:spring-boot-starter-data-jpa-test'
-	testCompileOnly 'org.projectlombok:lombok'
-	testRuntimeOnly 'org.junit.platform:junit-platform-launcher'
-	testAnnotationProcessor 'org.projectlombok:lombok'
-}
+subprojects {
+	apply plugin: 'java'
+	apply plugin: 'io.spring.dependency-management'
 
-dependencyManagement {
-	imports {
-		mavenBom "org.springframework.ai:spring-ai-bom:${springAiVersion}"
+	group = 'io.github.JamongFriend'
+	version = '0.0.1-SNAPSHOT'
+
+	java {
+		toolchain {
+			languageVersion = JavaLanguageVersion.of(25)
+		}
 	}
-}
 
-tasks.named('test') {
-	useJUnitPlatform()
-}
+	repositories {
+		mavenCentral()
+	}
 
-// 콘솔 대화를 위해 키보드 입력(stdin)을 앱에 연결 (기본값은 연결 안 됨)
-tasks.named('bootRun') {
-	standardInput = System.in
+	// 모든 모듈이 같은 Spring Boot / Spring AI 버전을 쓰도록 BOM 으로 맞춘다
+	dependencyManagement {
+		imports {
+			mavenBom org.springframework.boot.gradle.plugin.SpringBootPlugin.BOM_COORDINATES
+			mavenBom "org.springframework.ai:spring-ai-bom:${rootProject.springAiVersion}"
+		}
+	}
+
+	dependencies {
+		compileOnly 'org.projectlombok:lombok'
+		annotationProcessor 'org.projectlombok:lombok'
+		testCompileOnly 'org.projectlombok:lombok'
+		testAnnotationProcessor 'org.projectlombok:lombok'
+		testRuntimeOnly 'org.junit.platform:junit-platform-launcher'
+	}
+
+	tasks.named('test') {
+		useJUnitPlatform()
+	}
 }

@@ -1,0 +1,18 @@
+// 하야아이 실행 앱: 기능 모듈 조합 + 실행 환경(LLM 공급자, DB 드라이버, application.yml) 결정
+apply plugin: 'org.springframework.boot'
+
+dependencies {
+	implementation project(':assistant')
+	implementation project(':calendar')
+
+	// LLM 공급자: 이 한 줄만 바꾸면 Gemini ↔ Claude ↔ Ollama 교체 (assistant 코드는 그대로)
+	implementation 'org.springframework.ai:spring-ai-starter-model-google-genai'
+	runtimeOnly 'com.mysql:mysql-connector-j'
+
+	testImplementation 'org.springframework.boot:spring-boot-starter-data-jpa-test'
+}
+
+// 콘솔 대화를 위해 키보드 입력(stdin)을 앱에 연결 (기본값은 연결 안 됨)
+tasks.named('bootRun') {
+	standardInput = System.in
+}
