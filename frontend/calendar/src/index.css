@@ -14,6 +14,7 @@
   --sunday: #e5484d;
   --saturday: #3b82f6;
   --danger: #e5484d;
+  --editor-bg: #ffffff;
 
   font-family: system-ui, 'Malgun Gothic', sans-serif;
   color: var(--text);
@@ -28,6 +29,7 @@
     --muted: #6b7684;
     --line: rgba(228, 231, 235, 0.1);
     --today: rgba(59, 130, 246, 0.22);
+    --editor-bg: #1e2229;
   }
 }
 
@@ -145,6 +147,10 @@ button {
   background: var(--today);
 }
 
+.day-cell.editing {
+  box-shadow: inset 0 0 0 2px var(--accent);
+}
+
 .day-cell.other-month {
   opacity: 0.45;
 }
@@ -174,16 +180,6 @@ button {
   color: var(--text);
 }
 
-.entry input[type='checkbox'] {
-  margin: 0;
-  flex-shrink: 0;
-}
-
-.entry-time {
-  color: var(--accent);
-  font-variant-numeric: tabular-nums;
-}
-
 .entry-content {
   flex: 1;
   overflow: hidden;
@@ -191,24 +187,10 @@ button {
   text-overflow: ellipsis;
 }
 
-.entry.done .entry-content,
-.entry.done .entry-time {
-  color: var(--muted);
+/* 완료: 취소선 + 옅게. 색을 muted 로 바꾸지 않고 투명도만 낮춰서 항목 글자색을 알아볼 수 있게 둔다 */
+.entry.done .entry-content {
+  opacity: 0.55;
   text-decoration: line-through;
-}
-
-.entry-delete {
-  visibility: hidden;
-  padding: 0 2px;
-  color: var(--muted);
-}
-
-.entry:hover .entry-delete {
-  visibility: visible;
-}
-
-.entry-delete:hover {
-  color: var(--danger);
 }
 
 .entry-number {
@@ -218,11 +200,85 @@ button {
   font-variant-numeric: tabular-nums;
 }
 
-/* 입력창 테두리 없이 목록 줄에 바로 글을 쓰는 것처럼 보이게 한다 */
-.inline-input {
+.hint {
+  font-size: 0.75rem;
+  color: var(--muted);
+  text-align: center;
+}
+
+/* ---- 하루 목록 편집 팝업 ---- */
+.editor-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 10;
+}
+
+.day-editor {
+  position: fixed;
+  z-index: 11;
+  display: flex;
+  flex-direction: column;
+  width: 300px; /* DayEditor.tsx 의 WIDTH, HEIGHT 와 같게 */
+  height: 260px;
+  min-width: 220px;
+  min-height: 160px;
+  max-width: calc(100vw - 16px);
+  max-height: calc(100vh - 16px);
+  resize: both; /* 오른쪽 아래 모서리로 크기 조절 */
+  overflow: hidden;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background: var(--editor-bg);
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.18);
+}
+
+.day-editor-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 6px 8px 6px 10px;
+  border-bottom: 1px solid var(--line);
+}
+
+.day-editor-date {
+  padding-left: 6px;
+  border-left: 3px solid var(--accent);
+  font-size: 0.85rem;
+  font-weight: 600;
+}
+
+.day-editor-save {
+  width: 26px;
+  height: 26px;
+  border: 1px solid var(--line);
+  border-radius: 6px;
+}
+
+.day-editor-save:hover {
+  color: #fff;
+  background: var(--accent);
+}
+
+.day-editor-lines {
+  flex: 1;
+  margin: 0;
+  padding: 6px 10px;
+  overflow-y: auto;
+  list-style: none;
+  cursor: text;
+}
+
+.day-editor-line {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  font-size: 0.9rem;
+  line-height: 1.7;
+}
+
+.day-editor-line input {
   flex: 1;
   min-width: 0;
-  margin: 0;
   padding: 0;
   font: inherit;
   color: var(--text);
@@ -231,8 +287,129 @@ button {
   outline: none;
 }
 
-.hint {
+.day-editor-line.done input {
+  opacity: 0.55;
+  text-decoration: line-through;
+}
+
+.day-editor-error {
+  margin: 0;
+  padding: 4px 10px;
   font-size: 0.75rem;
+  color: var(--danger);
+}
+
+.day-editor-tools {
+  display: flex;
+  gap: 2px;
+  padding: 4px 6px;
+  border-top: 1px solid var(--line);
+}
+
+.tool-button {
+  display: grid;
+  place-items: center;
+  width: 28px;
+  height: 26px;
+  border-radius: 6px;
+  color: var(--text);
+}
+
+.tool-button:hover:not(:disabled) {
+  background: var(--line);
+}
+
+.tool-button.active {
+  color: var(--accent);
+}
+
+.tool-button:disabled {
   color: var(--muted);
-  text-align: center;
+  opacity: 0.5;
+  cursor: default;
+}
+
+/* ---- 색 고르기 패널 ---- */
+.picker-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 12;
+}
+
+.color-picker {
+  position: fixed;
+  z-index: 13;
+  width: 252px; /* DayEditor.tsx 의 PICKER_WIDTH 와 같게 */
+  max-height: 360px;
+  padding: 8px 10px;
+  overflow-y: auto;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background: var(--editor-bg);
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.18);
+}
+
+.color-picker hr {
+  margin: 8px 0;
+  border: none;
+  border-top: 1px solid var(--line);
+}
+
+.color-section h3 {
+  margin: 4px 0;
+  font-size: 0.75rem;
+  font-weight: 500;
+}
+
+.swatches {
+  display: grid;
+  grid-template-columns: repeat(8, 24px);
+  gap: 4px;
+  margin-bottom: 4px;
+}
+
+.swatch {
+  position: relative;
+  width: 24px;
+  height: 24px;
+  padding: 0;
+  border: 1px solid var(--line);
+  border-radius: 4px;
+  overflow: hidden;
+}
+
+.swatch:hover {
+  transform: scale(1.1);
+}
+
+.swatch.selected {
+  outline: 2px solid var(--accent);
+  outline-offset: 1px;
+}
+
+/* 글자색 칸: 그 색으로 쓴 굵은 A */
+.swatch.text {
+  font-size: 0.85rem;
+  font-weight: 700;
+  background: var(--bg);
+}
+
+/* 없음(기본색): 흰 바탕에 빨간 사선 */
+.swatch.none {
+  background: linear-gradient(to top right, transparent 46%, var(--danger) 47%, var(--danger) 53%, transparent 54%), #fff;
+}
+
+/* 직접 고르기: 무지개 칸. 안의 색 입력칸은 투명하게 덮어서 칸 전체가 눌리게 한다 */
+.swatch.custom {
+  cursor: pointer;
+  background: conic-gradient(#f44336, #ffeb3b, #4caf50, #00bcd4, #3f51b5, #e91e63, #f44336);
+}
+
+.swatch.custom input {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  opacity: 0;
+  cursor: pointer;
 }

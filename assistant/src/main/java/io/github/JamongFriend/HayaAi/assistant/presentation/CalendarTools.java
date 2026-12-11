@@ -3,6 +3,7 @@ package io.github.JamongFriend.HayaAi.assistant.presentation;
 import io.github.JamongFriend.HayaAi.assistant.application.AssistantTool;
 import io.github.JamongFriend.HayaAi.calendar.application.CalendarEntryService;
 import io.github.JamongFriend.HayaAi.calendar.domain.CalendarEntry;
+import io.github.JamongFriend.HayaAi.calendar.domain.EntryTime;
 import org.springframework.ai.tool.annotation.Tool;
 import org.springframework.ai.tool.annotation.ToolParam;
 import org.springframework.stereotype.Component;
@@ -46,12 +47,12 @@ public class CalendarTools implements AssistantTool {
         return now.toLocalDate() + " (" + dayOfWeek + ") " + now.format(DateTimeFormatter.ofPattern(TIME_FORMAT));
     }
 
-    @Tool(description = "특정 날짜의 캘린더 항목(할 일, 일정)을 시각 순서로 조회한다. 완료한 항목도 [완료]로 표시되어 포함된다.")
+    @Tool(description = "특정 날짜의 캘린더 항목(할 일, 일정)을 사용자가 적은 순서로 조회한다. 시각은 내용 속 괄호에 있다 (예: 알바 (17:30 - 20:30)). 완료한 항목도 [완료]로 표시되어 포함된다.")
     public String listEntriesOn(@ToolParam(description = "조회할 날짜 (" + DATE_FORMAT + ")") String date) {
         return handle(() -> format(calendarEntryService.findByDate(parseDate(date))));
     }
 
-    @Tool(description = "기간의 캘린더 항목을 날짜, 시각 순서로 조회한다. '이번 주 일정', '다음 달 할 일' 같은 질문에 사용한다.")
+    @Tool(description = "기간의 캘린더 항목을 날짜별로, 사용자가 적은 순서로 조회한다. '이번 주 일정', '다음 달 할 일' 같은 질문에 사용한다.")
     public String listEntriesBetween(
             @ToolParam(description = "시작 날짜 (" + DATE_FORMAT + "), 포함") String from,
             @ToolParam(description = "끝 날짜 (" + DATE_FORMAT + "), 포함") String to) {
@@ -63,12 +64,12 @@ public class CalendarTools implements AssistantTool {
         return handle(() -> format(calendarEntryService.findPending()));
     }
 
-    @Tool(description = "캘린더에 새 항목(할 일 또는 일정)을 추가한다. 날짜는 필수, 시각은 사용자가 말한 경우에만 넣는다.")
+    @Tool(description = "캘린더의 그날 목록 끝에 새 항목(할 일 또는 일정)을 추가한다. 날짜는 필수, 시각은 사용자가 말한 경우에만 넣는다.")
     public String addEntry(
-            @ToolParam(description = "항목 내용 (예: 팀 회의, 이력서 수정)") String content,
+            @ToolParam(description = "항목 내용 (예: 팀 회의, 이력서 수정). 시각은 여기에 쓰지 말고 time 에 넣는다") String content,
             @ToolParam(description = "날짜 (" + DATE_FORMAT + ")") String date,
             @ToolParam(description = "시각 (" + TIME_FORMAT + ", 24시간제). 사용자가 시각을 말하지 않았으면 비워 둔다.", required = false) String time) {
-        return handle(() -> "추가됨: " + calendarEntryService.add(parseDate(date), parseTime(time), content));
+        return handle(() -> "추가됨: " + calendarEntryService.add(parseDate(date), withTime(content, parseTime(time))));
     }
 
     @Tool(description = "항목 번호(id)로 캘린더 항목을 완료 처리한다. 번호를 모르면 먼저 조회 도구로 확인한다.")
@@ -89,6 +90,17 @@ public class CalendarTools implements AssistantTool {
 
     private static LocalTime parseTime(String time) {
         return (time == null || time.isBlank()) ? null : LocalTime.parse(time.strip());
+    }
+
+    /**
+     * 캘린더는 시각을 내용 속 괄호로 저장한다 (화면에서 사람이 적는 방식과 같게: "팀 회의 (15:00)").
+     * 표기 규칙은 calendar 도메인(EntryTime)이 갖고 있어서, 여기서는 그 표기를 붙이기만 한다.
+     */
+    private static String withTime(String content, LocalTime time) {
+        if (time == null || content == null) {
+            return content;   // content 검증(빈 값 등)은 도메인이 한다
+        }
+        return content.strip() + " " + new EntryTime(time, null).label();
     }
 
     private static String format(List<CalendarEntry> entries) {

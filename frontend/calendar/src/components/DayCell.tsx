@@ -1,45 +1,40 @@
-import { useState } from 'react'
 import type { CalendarEntry } from '../api/calendarApi'
+import { cellBackground } from '../lib/colors'
 import { EntryItem } from './EntryItem'
-import { InlineInput } from './InlineInput'
 
 interface Props {
   date: Date
   inMonth: boolean // 이번 달 날짜인지 (앞뒤 달 날짜는 흐리게)
   isToday: boolean
+  isEditing: boolean // 이 날짜의 팝업이 열려 있는지
+  backgroundColor: string | null // 날짜 칸 배경색 (없으면 기본)
   entries: CalendarEntry[]
-  onAdd: (date: Date, text: string) => Promise<boolean>
-  onToggle: (entry: CalendarEntry) => void
-  onEdit: (entry: CalendarEntry, text: string) => Promise<boolean>
-  onDelete: (entry: CalendarEntry) => void
+  /** 더블클릭 → 팝업 열기. 팝업을 이 칸 위치에 띄우려고 칸의 화면 좌표를 넘긴다 */
+  onOpen: (anchor: DOMRect) => void
 }
 
-/** 달력의 날짜 칸 하나. 빈 곳을 더블클릭하면 새 항목 입력창이 열린다 */
-export function DayCell({ date, inMonth, isToday, entries, onAdd, onToggle, onEdit, onDelete }: Props) {
-  const [adding, setAdding] = useState(false)
+/** 달력의 날짜 칸 하나 (보기 전용). 더블클릭하면 그날 목록 편집 팝업이 열린다 */
+export function DayCell({ date, inMonth, isToday, isEditing, backgroundColor, entries, onOpen }: Props) {
   const day = date.getDay()
 
   const classes = [
     'day-cell',
     inMonth ? '' : 'other-month',
     isToday ? 'today' : '',
+    isEditing ? 'editing' : '',
     day === 0 ? 'sunday' : day === 6 ? 'saturday' : '',
   ].filter(Boolean).join(' ')
 
   return (
-    <div className={classes} onDoubleClick={() => setAdding(true)}>
+    <div
+      className={classes}
+      style={backgroundColor ? { background: cellBackground(backgroundColor) } : undefined}
+      onDoubleClick={(e) => onOpen(e.currentTarget.getBoundingClientRect())}>
       <div className="day-number">{date.getDate()}</div>
       <ul className="entries">
         {entries.map((entry, i) => (
-          <EntryItem key={entry.id} number={i + 1} entry={entry} onToggle={onToggle} onEdit={onEdit} onDelete={onDelete} />
+          <EntryItem key={entry.id} number={i + 1} entry={entry} />
         ))}
-        {/* 새 항목 입력줄: 다음 번호를 미리 붙여서 목록에 이어 쓰는 것처럼 보이게 한다 */}
-        {adding && (
-          <li className="entry">
-            <span className="entry-number">{entries.length + 1}.</span>
-            <InlineInput onSubmit={(text) => onAdd(date, text)} onClose={() => setAdding(false)} />
-          </li>
-        )}
       </ul>
     </div>
   )

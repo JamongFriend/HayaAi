@@ -1,64 +1,22 @@
-import { useState } from 'react'
 import type { CalendarEntry } from '../api/calendarApi'
-import { formatEntryText } from '../lib/dates'
-import { InlineInput } from './InlineInput'
 
 interface Props {
-  number: number // 그날 목록에서의 순번 (1부터). 화면 표시용이라 DB 에 저장하지 않는다
+  number: number // 그날 목록에서의 순번 (1부터)
   entry: CalendarEntry
-  onToggle: (entry: CalendarEntry) => void
-  onEdit: (entry: CalendarEntry, text: string) => Promise<boolean>
-  onDelete: (entry: CalendarEntry) => void
 }
 
-/** 날짜 칸 안의 항목 한 줄: 체크박스 + (시각) 내용 + 삭제 버튼. 더블클릭하면 수정 */
-export function EntryItem({ number, entry, onToggle, onEdit, onDelete }: Props) {
-  const [editing, setEditing] = useState(false)
-
-  if (editing) {
-    return (
-      <li className="entry">
-        <span className="entry-number">{number}.</span>
-        <InlineInput
-          initialValue={formatEntryText(entry.time, entry.content)}
-          onSubmit={async (text) => {
-            await onEdit(entry, text)
-            return false // 수정은 한 번 저장하면 닫는다
-          }}
-          onClose={() => setEditing(false)}
-        />
-      </li>
-    )
-  }
-
+/**
+ * 날짜 칸 안의 항목 한 줄 (보기 전용): "1. 알바 (17:30 - 20:30)". 완료하면 취소선.
+ * 번호는 기본 글자색, 내용만 항목의 글자색으로 칠한다.
+ * 추가/수정/완료/색은 날짜 칸을 더블클릭해서 여는 팝업(DayEditor)에서 한다.
+ */
+export function EntryItem({ number, entry }: Props) {
   return (
-    <li
-      className={`entry${entry.done ? ' done' : ''}`}
-      onDoubleClick={(e) => {
-        e.stopPropagation() // 날짜 칸의 "새 항목 추가" 더블클릭과 구분
-        setEditing(true)
-      }}
-      title="더블클릭해서 수정"
-    >
+    <li className={`entry${entry.done ? ' done' : ''}`} title={entry.content}>
       <span className="entry-number">{number}.</span>
-      <input
-        type="checkbox"
-        checked={entry.done}
-        onChange={() => onToggle(entry)}
-        onDoubleClick={(e) => e.stopPropagation()}
-        aria-label={`${entry.content} 완료`}
-      />
-      {entry.time && <span className="entry-time">{entry.time}</span>}
-      <span className="entry-content">{entry.content}</span>
-      <button
-        className="entry-delete"
-        onClick={() => onDelete(entry)}
-        onDoubleClick={(e) => e.stopPropagation()}
-        aria-label={`${entry.content} 삭제`}
-        title="삭제"
-      >
-        ×
-      </button>
+      <span className="entry-content" style={entry.color ? { color: entry.color } : undefined}>
+        {entry.content}
+      </span>
     </li>
   )
 }

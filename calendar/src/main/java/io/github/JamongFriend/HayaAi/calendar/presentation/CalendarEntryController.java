@@ -16,8 +16,8 @@ import java.util.List;
  * 캘린더 항목 REST API. 캘린더 화면이 이 API를 호출한다.
  *
  * GET    /api/entries?from=2026-12-01&to=2026-12-31  기간 조회 (월간 달력 한 화면)
- * POST   /api/entries                                추가 → 201 Created + Location
- * PUT    /api/entries/{id}                           날짜·시각·내용 수정
+ * POST   /api/entries                                그날 목록 끝에 추가 → 201 Created + Location
+ * PUT    /api/entries/{id}                           날짜·내용 수정 (시각은 내용에 괄호로)
  * PUT    /api/entries/{id}/done                      완료 체크
  * DELETE /api/entries/{id}/done                      완료 체크 해제
  * DELETE /api/entries/{id}                           삭제 → 204 No Content
@@ -48,7 +48,7 @@ public class CalendarEntryController {
 
     @PostMapping
     public ResponseEntity<CalendarEntryResponse> create(@RequestBody CalendarEntryRequest request) {
-        CalendarEntry saved = service.add(request.date(), request.time(), request.content());
+        CalendarEntry saved = service.add(request.date(), request.content());
         return ResponseEntity
                 .created(URI.create("/api/entries/" + saved.getId()))
                 .body(CalendarEntryResponse.from(saved));
@@ -56,7 +56,7 @@ public class CalendarEntryController {
 
     @PutMapping("/{id}")
     public CalendarEntryResponse update(@PathVariable Long id, @RequestBody CalendarEntryRequest request) {
-        return service.update(id, request.date(), request.time(), request.content())
+        return service.update(id, request.date(), request.content())
                 .map(CalendarEntryResponse::from)
                 .orElseThrow(() -> new CalendarEntryNotFoundException(id));
     }

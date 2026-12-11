@@ -11,7 +11,6 @@ import org.springframework.test.util.ReflectionTestUtils;
 import org.springframework.test.web.servlet.MockMvc;
 
 import java.time.LocalDate;
-import java.time.LocalTime;
 import java.util.List;
 import java.util.Optional;
 
@@ -36,8 +35,8 @@ class CalendarEntryControllerTest {
     private CalendarEntryService service;
 
     /** 저장된 것처럼 id 를 채운 항목 (id 는 DB가 만들어 주는 값이라 테스트에서는 직접 넣는다) */
-    private static CalendarEntry saved(Long id, LocalTime time, String content) {
-        CalendarEntry entry = new CalendarEntry(DAY, time, content);
+    private static CalendarEntry saved(Long id, String content) {
+        CalendarEntry entry = new CalendarEntry(DAY, content, 1);
         ReflectionTestUtils.setField(entry, "id", id);
         return entry;
     }
@@ -45,34 +44,35 @@ class CalendarEntryControllerTest {
     @Test
     void 기간으로_조회하면_항목_목록을_돌려준다() throws Exception {
         given(service.findBetween(DAY, DAY.plusDays(6)))
-                .willReturn(List.of(saved(1L, null, "이력서 수정"), saved(2L, LocalTime.of(15, 0), "팀 회의")));
+                .willReturn(List.of(saved(1L, "이력서 수정"), saved(2L, "팀 회의 (15:00)")));
 
         mockMvc.perform(get("/api/entries").param("from", "2026-12-10").param("to", "2026-12-16"))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.length()").value(2))
                 .andExpect(jsonPath("$[0].time").doesNotExist())
                 .andExpect(jsonPath("$[1].time").value("15:00"))
-                .andExpect(jsonPath("$[1].content").value("팀 회의"));
+                .andExpect(jsonPath("$[1].content").value("팀 회의 (15:00)"));
     }
 
     @Test
     void 추가하면_201과_Location_헤더를_돌려준다() throws Exception {
-        given(service.add(DAY, LocalTime.of(15, 0), "팀 회의")).willReturn(saved(7L, LocalTime.of(15, 0), "팀 회의"));
+        given(service.add(DAY, "팀 회의 (15:00)")).willReturn(saved(7L, "팀 회의 (15:00)"));
 
         mockMvc.perform(post("/api/entries")
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("""
-                                {"date": "2026-12-10", "time": "15:00", "content": "팀 회의"}
+                                {"date": "2026-12-10", "content": "팀 회의 (15:00)"}
                                 """))
                 .andExpect(status().isCreated())
                 .andExpect(header().string("Location", "/api/entries/7"))
                 .andExpect(jsonPath("$.id").value(7))
+                .andExpect(jsonPath("$.time").value("15:00"))
                 .andExpect(jsonPath("$.done").value(false));
     }
 
     @Test
     void 도메인_검증에_실패하면_400_Problem_Details() throws Exception {
-        given(service.add(any(), any(), any())).willThrow(new IllegalArgumentException("내용은 비어 있을 수 없습니다"));
+        given(service.add(any(), any())).willThrow(new IllegalArgumentException("내용은 비어 있을 수 없습니다"));
 
         mockMvc.perform(post("/api/entries")
                         .contentType(MediaType.APPLICATION_JSON)
@@ -92,7 +92,7 @@ class CalendarEntryControllerTest {
 
     @Test
     void 완료_체크하면_done이_true() throws Exception {
-        CalendarEntry entry = saved(3L, null, "이력서 수정");
+        CalendarEntry entry = saved(3L, "이력서 수정");
         entry.complete();
         given(service.complete(3L)).willReturn(Optional.of(entry));
 
@@ -103,7 +103,7 @@ class CalendarEntryControllerTest {
 
     @Test
     void 없는_항목을_수정하면_404() throws Exception {
-        given(service.update(any(), any(), any(), any())).willReturn(Optional.empty());
+        given(service.update(any(), any(), any())).willReturn(Optional.empty());
 
         mockMvc.perform(put("/api/entries/99")
                         .contentType(MediaType.APPLICATION_JSON)

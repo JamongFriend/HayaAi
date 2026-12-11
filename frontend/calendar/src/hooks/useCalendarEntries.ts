@@ -1,13 +1,14 @@
 import { useCallback, useEffect, useMemo, useState } from 'react'
-import { ApiError, calendarApi, type CalendarEntry } from '../api/calendarApi'
-import { monthGrid, parseEntryText, toIsoDate } from '../lib/dates'
+import { ApiError, calendarApi, type CalendarEntry, type DayInput } from '../api/calendarApi'
+import { monthGrid, toIsoDate } from '../lib/dates'
 
 /**
- * 한 달 화면(42일)의 항목을 불러오고, 추가/수정/완료/삭제 후 화면 상태를 맞춘다.
+ * 한 달 화면(42일)의 항목과 날짜 배경색을 불러오고, 하루를 저장한 뒤 화면 상태를 맞춘다.
  * 화면 컴포넌트는 API 호출 방법을 몰라도 되도록 여기에 모았다.
  */
 export function useCalendarEntries(month: Date) {
   const [entries, setEntries] = useState<CalendarEntry[]>([])
+  const [backgrounds, setBackgrounds] = useState<Map<string, string>>(new Map()) // 'yyyy-MM-dd' → '#rrggbb'
   const [loading, setLoading] = useState(false)
   const [error, setError] = useState<string | null>(null)
 
@@ -18,7 +19,10 @@ export function useCalendarEntries(month: Date) {
   const reload = useCallback(async () => {
     setLoading(true)
     try {
-      setEntries(await calendarApi.list(from, to))
+      // 두 요청은 서로 기다릴 필요가 없어서 동시에 보낸다
+      const [list, styles] = await Promise.all([calendarApi.list(from, to), calendarApi.listDayStyles(from, to)])
+      setEntries(list)
+      setBackgrounds(new Map(styles.flatMap((s): [string, string][] => (s.backgroundColor ? [[s.date, s.backgroundColor]] : []))))
       setError(null)
     } catch (e) {
       setError(messageOf(e))
@@ -31,7 +35,7 @@ export function useCalendarEntries(month: Date) {
     void reload()
   }, [reload])
 
-  /** 날짜별로 묶기: 'yyyy-MM-dd' → 항목 목록 (서버가 이미 시각 순으로 정렬해서 준다) */
+  /** 날짜별로 묶기: 'yyyy-MM-dd' → 항목 목록 (서버가 이미 적은 순서로 정렬해서 준다) */
   const byDate = useMemo(() => {
     const map = new Map<string, CalendarEntry[]>()
     for (const entry of entries) {
@@ -42,10 +46,20 @@ export function useCalendarEntries(month: Date) {
     return map
   }, [entries])
 
-  /** 실패하면 오류 메시지를 띄우고 false (입력창은 열어 둔 채 내용을 보존) */
-  async function run(action: () => Promise<void>): Promise<boolean> {
+  /**
+   * 하루 저장. 성공하면 그날 항목과 배경색만 서버 응답으로 갈아 끼운다 (한 달 전체를 다시 불러오지 않음).
+   * 실패하면 오류 메시지를 띄우고 false → 팝업은 열어 둔 채 쓴 내용을 보존한다.
+   */
+  async function saveDay(date: string, input: DayInput): Promise<boolean> {
     try {
-      await action()
+      const saved = await calendarApi.saveDay(date, input)
+      setEntries((prev) => [...prev.filter((e) => e.date !== date), ...saved.entries])
+      setBackgrounds((prev) => {
+        const next = new Map(prev)
+        if (saved.backgroundColor) next.set(date, saved.backgroundColor)
+        else next.delete(date)
+        return next
+      })
       setError(null)
       return true
     } catch (e) {
@@ -54,33 +68,7 @@ export function useCalendarEntries(month: Date) {
     }
   }
 
-  const add = (date: Date, text: string) =>
-    run(async () => {
-      const { time, content } = parseEntryText(text)
-      await calendarApi.create({ date: toIsoDate(date), time, content })
-      await reload() // 시각 순서대로 다시 정렬된 목록을 받는다
-    })
-
-  const edit = (entry: CalendarEntry, text: string) =>
-    run(async () => {
-      const { time, content } = parseEntryText(text)
-      await calendarApi.update(entry.id, { date: entry.date, time, content })
-      await reload()
-    })
-
-  const toggle = (entry: CalendarEntry) =>
-    run(async () => {
-      const updated = await calendarApi.setDone(entry.id, !entry.done)
-      setEntries((prev) => prev.map((e) => (e.id === updated.id ? updated : e)))
-    })
-
-  const remove = (entry: CalendarEntry) =>
-    run(async () => {
-      await calendarApi.remove(entry.id)
-      setEntries((prev) => prev.filter((e) => e.id !== entry.id))
-    })
-
-  return { grid, byDate, loading, error, clearError: () => setError(null), add, edit, toggle, remove }
+  return { grid, byDate, backgrounds, loading, error, clearError: () => setError(null), saveDay }
 }
 
 function messageOf(e: unknown): string {

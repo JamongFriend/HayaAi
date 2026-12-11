@@ -1,19 +1,42 @@
-// 캘린더 REST API 클라이언트. 백엔드 CalendarEntryController 와 1:1 로 대응한다.
+// 캘린더 REST API 클라이언트. 백엔드 CalendarEntryController(/api/entries) / CalendarDayController(/api/days) 와 대응한다.
 
 /** 서버 응답 (CalendarEntryResponse) */
 export interface CalendarEntry {
   id: number
   date: string // yyyy-MM-dd
-  time: string | null // HH:mm, 시각 없는 할 일이면 null
-  content: string
+  content: string // 적은 그대로. 시각도 여기에 괄호로 들어 있다: '알바 (17:30 - 20:30)'
+  time: string | null // HH:mm, content 에서 서버가 읽은 시작 시각 (읽기 전용)
+  endTime: string | null // HH:mm, 끝 시각 (읽기 전용)
+  position: number // 그날 목록에서의 순서 (1부터)
   done: boolean
+  color: string | null // 글자색 '#rrggbb', 기본색이면 null
 }
 
-/** 추가/수정 요청 (CalendarEntryRequest) */
-export interface CalendarEntryInput {
-  date: string
-  time: string | null
+/** 하루 저장 요청의 한 줄 (DayEntryLineRequest). 배열 순서가 곧 줄 순서 */
+export interface DayEntryLine {
+  id: number | null // 새로 적은 줄이면 null
   content: string
+  done: boolean
+  color: string | null
+}
+
+/** 하루 저장 요청 (DayRequest) */
+export interface DayInput {
+  backgroundColor: string | null // 날짜 칸 배경색, 지우려면 null
+  entries: DayEntryLine[]
+}
+
+/** 하루 응답 (DayResponse) */
+export interface Day {
+  date: string
+  backgroundColor: string | null
+  entries: CalendarEntry[]
+}
+
+/** 꾸민 날짜 (DayStyleResponse). 월간 조회에는 꾸민 날만 온다 */
+export interface DayStyle {
+  date: string
+  backgroundColor: string | null
 }
 
 /** 서버 오류 (RFC 9457 Problem Details) 를 담는 예외 */
@@ -46,18 +69,18 @@ async function request<T>(path: string, init?: RequestInit): Promise<T> {
 }
 
 export const calendarApi = {
+  /** 기간 조회 (월간 달력 한 화면) */
   list: (from: string, to: string) =>
     request<CalendarEntry[]>(`/api/entries?from=${from}&to=${to}`),
 
-  create: (input: CalendarEntryInput) =>
-    request<CalendarEntry>('/api/entries', { method: 'POST', body: JSON.stringify(input) }),
+  /** 기간의 꾸민 날짜들 (배경색) */
+  listDayStyles: (from: string, to: string) =>
+    request<DayStyle[]>(`/api/days?from=${from}&to=${to}`),
 
-  update: (id: number, input: CalendarEntryInput) =>
-    request<CalendarEntry>(`/api/entries/${id}`, { method: 'PUT', body: JSON.stringify(input) }),
-
-  setDone: (id: number, done: boolean) =>
-    request<CalendarEntry>(`/api/entries/${id}/done`, { method: done ? 'PUT' : 'DELETE' }),
-
-  remove: (id: number) =>
-    request<void>(`/api/entries/${id}`, { method: 'DELETE' }),
+  /**
+   * 하루(배경색 + 목록)를 통째로 저장한다. 서버가 한 트랜잭션으로 추가/수정/삭제/순서/색을 처리하고
+   * 저장 후 하루(새 줄은 id 가 채워진)를 돌려준다.
+   */
+  saveDay: (date: string, input: DayInput) =>
+    request<Day>(`/api/days/${date}`, { method: 'PUT', body: JSON.stringify(input) }),
 }
