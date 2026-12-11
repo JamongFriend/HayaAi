@@ -21,20 +21,64 @@ export function startOfMonth(d: Date): Date {
   return new Date(d.getFullYear(), d.getMonth(), 1)
 }
 
+/** 한 줄(한 주) = 일~토 7칸. 그 달 블록에 속하지 않는 칸은 null (빈칸, 배경이 비친다) */
+export type WeekRow = (Date | null)[]
+
 /**
- * 월간 달력에 표시할 42일(6주). 일요일부터 시작한다.
- * 앞뒤 달의 날짜도 채워서 항상 같은 크기의 격자를 만든다.
+ * 월간 달력의 줄 배치. 달마다 블록이 끊기는 "계단" 모양이다.
+ *
+ *   [지난달 마지막 주]  29 30 ·  ·  ·  ·  ·     ← 지난달 날짜만
+ *   [이번 달 첫 주]     ·  ·  1  2  3  4  5     ← 1일부터 새 줄에서 시작
+ *   ...
+ *   [이번 달 마지막 주] 27 28 29 30 31 ·  ·
+ *   [다음 달 첫 주]     ·  ·  ·  ·  ·  1  2     ← 다음 달 날짜만
+ *
+ * 같은 주라도 달이 다르면 다른 줄에 놓는다 → 1일 바로 위 칸은 항상 비어 있어서 "12월" 탭을 붙일 자리가 된다.
+ * 줄 수는 달마다 6~8줄 (이번 달 4~6줄 + 앞뒤 1줄씩).
  */
-export function monthGrid(month: Date): Date[] {
+export function monthRows(month: Date): WeekRow[] {
   const first = startOfMonth(month)
-  const gridStart = addDays(first, -first.getDay()) // 그 주의 일요일
-  return Array.from({ length: 42 }, (_, i) => addDays(gridStart, i))
+  const last = new Date(first.getFullYear(), first.getMonth() + 1, 0)
+  const prevLast = addDays(first, -1)
+  const nextFirst = addDays(last, 1)
+
+  return [
+    weekOf(prevLast, (d) => d.getMonth() === prevLast.getMonth()),
+    ...weeksBetween(first, last),
+    weekOf(nextFirst, (d) => d.getMonth() === nextFirst.getMonth()),
+  ]
+}
+
+/** 날짜가 든 주(일~토)에서 조건에 맞는 날만 남긴다 */
+function weekOf(day: Date, keep: (d: Date) => boolean): WeekRow {
+  const sunday = addDays(day, -day.getDay())
+  return Array.from({ length: 7 }, (_, i) => {
+    const d = addDays(sunday, i)
+    return keep(d) ? d : null
+  })
+}
+
+/** first ~ last 를 주 단위 줄로. 범위 밖 칸은 null */
+function weeksBetween(first: Date, last: Date): WeekRow[] {
+  const rows: WeekRow[] = []
+  for (let sunday = addDays(first, -first.getDay()); sunday <= last; sunday = addDays(sunday, 7)) {
+    rows.push(weekOf(sunday, (d) => d >= first && d <= last))
+  }
+  return rows
 }
 
 export const WEEKDAYS = ['일', '월', '화', '수', '목', '금', '토']
+
+/** 요일 머리줄용 전체 이름 */
+export const WEEKDAY_NAMES = WEEKDAYS.map((w) => `${w}요일`)
 
 /** 'yyyy-MM-dd' → '2026년 12월 16일' (팝업 머리글) */
 export function formatKoreanDate(iso: string): string {
   const [y, m, d] = iso.split('-').map(Number)
   return `${y}년 ${m}월 ${d}일`
+}
+
+/** Date → '2026년 12월 11일 금요일' (머리글) */
+export function formatFullDate(d: Date): string {
+  return `${d.getFullYear()}년 ${d.getMonth() + 1}월 ${d.getDate()}일 ${WEEKDAYS[d.getDay()]}요일`
 }

@@ -75,3 +75,72 @@ export const HistoryIcon = () => (
     <path d="M9 16h3" />
   </Svg>
 )
+
+// ---- 머리글 ----
+
+/** 이전 달: 왼쪽 꺾쇠 */
+export const PrevIcon = () => (
+  <Svg>
+    <path d="M15 5l-7 7 7 7" />
+  </Svg>
+)
+
+/** 다음 달: 오른쪽 꺾쇠 */
+export const NextIcon = () => (
+  <Svg>
+    <path d="M9 5l7 7-7 7" />
+  </Svg>
+)
+
+/** 옵션: 가로줄 세 개와 조절 손잡이 */
+export const OptionsIcon = () => (
+  <Svg>
+    <path d="M4 6h16" />
+    <path d="M4 12h16" />
+    <path d="M4 18h16" />
+    <circle cx="9" cy="6" r="2" fill="currentColor" />
+    <circle cx="15" cy="12" r="2" fill="currentColor" />
+    <circle cx="7" cy="18" r="2" fill="currentColor" />
+  </Svg>
+)
+
+// ---- 옵션 메뉴 (묶음 첫 항목에만 붙인다) ----
+
+/** 찾기: 돋보기 */
+export const SearchIcon = () => (
+  <Svg>
+    <circle cx="11" cy="11" r="6" />
+    <path d="M20 20l-4.5-4.5" />
+  </Svg>
+)
+
+/** 창: 네 방향 화살표 */
+export const WindowIcon = () => (
+  <Svg>
+    <path d="M12 3v18" />
+    <path d="M3 12h18" />
+    <path d="M9 6l3-3 3 3" />
+    <path d="M9 18l3 3 3-3" />
+    <path d="M6 9l-3 3 3 3" />
+    <path d="M18 9l3 3-3 3" />
+  </Svg>
+)
+
+/** 설정: 톱니 대신 단순한 조절판 */
+export const SettingsIcon = () => (
+  <Svg>
+    <rect x="4" y="4" width="16" height="16" rx="3" />
+    <path d="M8 9h8" />
+    <path d="M8 15h8" />
+    <circle cx="11" cy="9" r="1.5" fill="currentColor" />
+    <circle cx="14" cy="15" r="1.5" fill="currentColor" />
+  </Svg>
+)
+
+/** 종료: 전원 */
+export const PowerIcon = () => (
+  <Svg>
+    <path d="M12 3v8" />
+    <path d="M7 6.5a7 7 0 1 0 10 0" />
+  </Svg>
+)
