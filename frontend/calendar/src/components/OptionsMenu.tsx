@@ -4,6 +4,7 @@ import { PowerIcon, SearchIcon, SettingsIcon, WindowIcon } from './icons'
 interface Props {
   month: Date // 지금 보고 있는 달 (날짜로 이동 입력칸의 처음 값)
   onJump: (month: Date) => void
+  onOpenSettings: () => void
   onClose: () => void
 }
 
@@ -18,11 +19,11 @@ interface Item {
 /**
  * 머리글 오른쪽 옵션 버튼의 메뉴. 참고 앱의 메뉴 구성(묶음과 순서)을 따르고, 이름은 같은 뜻의 우리 말로 썼다.
  *
- * 지금 동작: 날짜로 이동. 나머지는 해당 단계에서 채운다.
+ * 지금 동작: 날짜로 이동, 설정(창 틀). 나머지는 해당 단계에서 채운다.
  * (참고 앱에 있던 '예약된 작업 숨기기', '프린트', '기능 소개', '제품 정보'는 필요 없어서 뺐다)
  * 바깥을 누르거나 Esc 를 누르면 닫힌다.
  */
-export function OptionsMenu({ month, onJump, onClose }: Props) {
+export function OptionsMenu({ month, onJump, onOpenSettings, onClose }: Props) {
   const [jumping, setJumping] = useState(false) // '날짜로 이동' 입력칸을 펼쳤는지
 
   useEffect(() => {
@@ -45,7 +46,14 @@ export function OptionsMenu({ month, onJump, onClose }: Props) {
       { label: '불러오기', later: '파일에서 데이터 복원' },
     ],
     [
-      { label: '설정', icon: <SettingsIcon />, later: '환경설정, Setting 단계' },
+      {
+        label: '설정',
+        icon: <SettingsIcon />,
+        onSelect: () => {
+          onClose()
+          onOpenSettings()
+        },
+      },
       { label: '계정', later: '동기화 기능 단계' },
     ],
     [{ label: '종료', icon: <PowerIcon />, later: '3단계 바탕화면 앱' }],

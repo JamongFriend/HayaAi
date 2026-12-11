@@ -3,6 +3,7 @@
 dependencies {
 	implementation 'org.springframework.boot:spring-boot-starter-data-jpa'
 	implementation 'org.springframework.boot:spring-boot-starter-webmvc'   // REST API
+	implementation 'com.ibm.icu:icu4j:79.1'   // 음력 변환 (DangiCalendar = 한국 음력, 한국 시간 기준)
 
 	testImplementation 'org.springframework.boot:spring-boot-starter-test'
 	testImplementation 'org.springframework.boot:spring-boot-starter-webmvc-test'   // @WebMvcTest

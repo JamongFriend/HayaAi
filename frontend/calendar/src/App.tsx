@@ -1,11 +1,23 @@
-import { useState } from 'react'
+import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { DayCell } from './components/DayCell'
 import { DayEditor } from './components/DayEditor'
 import { NextIcon, OptionsIcon, PrevIcon } from './components/icons'
 import { OptionsMenu } from './components/OptionsMenu'
+import { SettingsDialog } from './components/SettingsDialog'
 import { useCalendarEntries } from './hooks/useCalendarEntries'
+import { useCalendarSettings } from './hooks/useCalendarSettings'
+import { useDayInfo } from './hooks/useDayInfo'
 import { useToday } from './hooks/useToday'
-import { addMonths, formatFullDate, startOfMonth, toIsoDate, WEEKDAY_NAMES } from './lib/dates'
+import { addDays, addMonths, formatFullDate, startOfMonth, toIsoDate, WEEKDAY_NAMES, weekNumber, type WeekRow } from './lib/dates'
+
+/** 달력 줄 사이 틈(px). index.css 의 .month-grid gap 과 같게 */
+const ROW_GAP = 2
+
+/** date 이후의 날이 처음 나오는 줄 번호 (줄은 시간 순서로 놓여 있다) */
+function firstRowFrom(rows: WeekRow[], date: Date): number {
+  const index = rows.findIndex((row) => row.some((d) => d !== null && d >= date))
+  return Math.max(index, 0)
+}
 
 /** 팝업이 열린 날짜와, 팝업을 띄울 날짜 칸의 화면 위치 */
 interface Editing {
@@ -16,16 +28,72 @@ interface Editing {
 /** 월간 캘린더 화면 */
 export default function App() {
   const [month, setMonth] = useState(() => startOfMonth(new Date()))
-  const { rows, byDate, backgrounds, loading, error, clearError, saveDay } = useCalendarEntries(month)
+  const { settings, error: settingsError, save: saveSettings, reset: resetSettings } = useCalendarSettings()
+  const { maxRows, pastWeeks } = settings.layout
+  const display = settings.display
+  const { rows, byDate, backgrounds, loading, error, clearError, saveDay } = useCalendarEntries(
+    month,
+    settings.layout.style,
+    display.monthGap,
+  )
+  const dayInfo = useDayInfo(rows, {
+    holidays: settings.holiday.show,
+    solarTerms: settings.lunar.showSolarTerms,
+    lunar: settings.lunar.showLunar,
+  })
+
+  /*
+   * 투명도: 칸 배경색(--panel)의 불투명도를 바꾼다. --panel 은 :root 에서 계산되므로 :root 에 값을 넣는다.
+   * 지난달·다음 달 칸(--panel-dim)은 기존처럼 조금 더 비치게 비율을 유지한다.
+   */
+  useEffect(() => {
+    const alpha = 1 - display.transparency / 100
+    const root = document.documentElement.style
+    root.setProperty('--panel-alpha', String(alpha))
+    root.setProperty('--panel-dim-alpha', String(alpha * 0.73))
+  }, [display.transparency])
   const todayDate = useToday() // 자정이 지나면 저절로 바뀐다
   const today = toIsoDate(todayDate)
   const viewingOtherMonth =
     month.getFullYear() !== todayDate.getFullYear() || month.getMonth() !== todayDate.getMonth()
   const [editing, setEditing] = useState<Editing | null>(null)
   const [optionsOpen, setOptionsOpen] = useState(false)
+  const [settingsOpen, setSettingsOpen] = useState(false)
+
+  /*
+   * 지나간 주 표시: 이번 달을 볼 때, 오늘이 있는 주보다 pastWeeks 주 앞의 줄이 맨 위에 오게 스크롤한다.
+   * 다른 달이면 맨 위부터. 줄이 최대 행 이하라 스크롤할 게 없으면 브라우저가 0 으로 맞춘다.
+   * 그리기 직후(화면에 보이기 전) 스크롤해야 위에서 아래로 튀는 게 안 보여서 useLayoutEffect.
+   */
+  const gridRef = useRef<HTMLDivElement>(null)
+  useLayoutEffect(() => {
+    const grid = gridRef.current
+    if (!grid) return
+    const top = viewingOtherMonth ? 0 : firstRowFrom(rows, addDays(todayDate, -todayDate.getDay() - 7 * pastWeeks))
+    // 줄 높이가 모두 같으므로 (전체 높이 + 틈) / 줄 수 = 한 줄 + 틈
+    grid.scrollTop = (top * (grid.scrollHeight + ROW_GAP)) / rows.length
+  }, [rows, todayDate, pastWeeks, maxRows, viewingOtherMonth])
+
+  /*
+   * 최대 행: 한 화면에 maxRows 줄이 들어가는 높이로 줄을 고정하고, 넘치는 줄은 스크롤.
+   * 줄이 그보다 적으면(전체 월 4~5줄 등) 남는 높이를 나눠 채운다.
+   */
+  const gridRows =
+    rows.length <= maxRows
+      ? `repeat(${rows.length}, minmax(60px, 1fr))`
+      : `repeat(${rows.length}, max(60px, calc((100% - ${(maxRows - 1) * ROW_GAP}px) / ${maxRows})))`
 
   return (
-    <div className="calendar">
+    <div
+      className={[
+        'calendar',
+        display.weekNumbers && 'with-week-numbers',
+        display.shadow && 'tile-shadow',
+        display.glass && 'tile-glass',
+      ]
+        .filter(Boolean)
+        .join(' ')}
+    >
       {/* 3칸: 왼쪽(상태) / 가운데(날짜) / 오른쪽(버튼). 양옆 칸 너비를 같게 둬서 날짜가 정확히 가운데에 온다 */}
       <header className="calendar-header">
         <div className="header-left">{loading && <span className="loading">불러오는 중…</span>}</div>
@@ -61,7 +129,14 @@ export default function App() {
           >
             <OptionsIcon />
           </button>
-          {optionsOpen && <OptionsMenu month={month} onJump={setMonth} onClose={() => setOptionsOpen(false)} />}
+          {optionsOpen && (
+            <OptionsMenu
+              month={month}
+              onJump={setMonth}
+              onOpenSettings={() => setSettingsOpen(true)}
+              onClose={() => setOptionsOpen(false)}
+            />
+          )}
         </div>
       </header>
 
@@ -74,6 +149,7 @@ export default function App() {
       )}
 
       <div className="weekdays">
+        {display.weekNumbers && <div className="week-number-head" aria-hidden="true" />}
         {WEEKDAY_NAMES.map((w, i) => (
           <div key={w} className={`weekday${i === 0 ? ' sunday' : i === 6 ? ' saturday' : ''}`}>
             {w}
@@ -82,9 +158,14 @@ export default function App() {
       </div>
 
       {/* 계단 모양 달력 (lib/dates.ts monthRows): 달마다 블록이 끊기고, 빈칸(null)은 배경이 비친다 */}
-      <div className="month-grid" style={{ gridTemplateRows: `repeat(${rows.length}, minmax(84px, 1fr))` }}>
-        {rows.map((row, r) =>
-          row.map((date, c) => {
+      <div className="month-grid" ref={gridRef} style={{ gridTemplateRows: gridRows }}>
+        {rows.map((row, r) => [
+          display.weekNumbers && (
+            <div key={`week-${r}`} className="week-number" title={`${weekNumber(row)}번째 주`}>
+              {weekNumber(row)}
+            </div>
+          ),
+          ...row.map((date, c) => {
             if (date === null) {
               // 바로 아래 칸이 어느 달의 1일이면 이 빈칸에 "12월" 탭을 붙인다
               const below = rows[r + 1]?.[c]
@@ -107,18 +188,31 @@ export default function App() {
                 isToday={iso === today}
                 isEditing={editing?.date === iso}
                 monthLabel={inlineMonth ? `${date.getMonth() + 1}월` : undefined}
+                holidays={dayInfo.holidays.get(iso) ?? []}
+                solarTerms={dayInfo.solarTerms.get(iso) ?? []}
+                lunar={dayInfo.lunar.get(iso)}
                 backgroundColor={backgrounds.get(iso) ?? null}
                 entries={byDate.get(iso) ?? []}
                 onOpen={(anchor) => setEditing({ date: iso, anchor })}
               />
             )
           }),
-        )}
+        ])}
       </div>
 
       <footer className="hint">
         날짜 칸을 더블클릭해서 편집 · 한 줄에 하나씩, Enter로 다음 줄 · 시각은 내용 뒤 괄호에 (예: 알바 (17:30 - 20:30))
       </footer>
+
+      {settingsOpen && (
+        <SettingsDialog
+          settings={settings}
+          error={settingsError}
+          onChange={saveSettings}
+          onReset={resetSettings}
+          onClose={() => setSettingsOpen(false)}
+        />
+      )}
 
       {editing && (
         <DayEditor

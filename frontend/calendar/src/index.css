@@ -5,7 +5,10 @@
  */
 :root {
   --bg: #eef1f5;
-  --panel: rgba(255, 255, 255, 0.82);
+  /* 칸 배경의 불투명도. 설정 > 디스플레이 효과 > 투명도가 App.tsx 에서 바꾼다 */
+  --panel-alpha: 0.8;
+  --panel-dim-alpha: 0.58;
+  --panel: rgba(255, 255, 255, var(--panel-alpha));
   --text: #1f2933;
   --muted: #9aa5b1;
   --line: rgba(31, 41, 51, 0.1);
@@ -15,7 +18,7 @@
   --saturday: #3b82f6;
   --danger: #e5484d;
   --editor-bg: #ffffff;
-  --panel-dim: rgba(255, 255, 255, 0.6);
+  --panel-dim: rgba(255, 255, 255, var(--panel-dim-alpha));
   --tile-edge: rgba(255, 255, 255, 0.7);
 
   font-family: system-ui, 'Malgun Gothic', sans-serif;
@@ -26,13 +29,13 @@
 @media (prefers-color-scheme: dark) {
   :root {
     --bg: #15181d;
-    --panel: rgba(30, 34, 41, 0.82);
+    --panel: rgba(30, 34, 41, var(--panel-alpha));
     --text: #e4e7eb;
     --muted: #6b7684;
     --line: rgba(228, 231, 235, 0.1);
     --today: rgba(59, 130, 246, 0.22);
     --editor-bg: #1e2229;
-    --panel-dim: rgba(30, 34, 41, 0.6);
+    --panel-dim: rgba(30, 34, 41, var(--panel-dim-alpha));
     --tile-edge: rgba(228, 231, 235, 0.08);
   }
 }
@@ -560,4 +563,293 @@ button {
   font-size: 0.8rem;
   border: 1px solid var(--line);
   border-radius: 4px;
+}
+
+/* ---- 설정 창 ---- */
+.settings-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 30;
+  display: grid;
+  place-items: center;
+  background: rgba(0, 0, 0, 0.25);
+}
+
+.settings-dialog {
+  display: flex;
+  flex-direction: column;
+  width: min(760px, calc(100vw - 32px));
+  height: min(560px, calc(100vh - 32px));
+  overflow: hidden;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: var(--editor-bg);
+  box-shadow: 0 12px 40px rgba(0, 0, 0, 0.25);
+}
+
+.settings-titlebar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 8px 10px 8px 16px;
+  font-size: 0.85rem;
+  border-bottom: 1px solid var(--line);
+}
+
+.settings-body {
+  flex: 1;
+  display: flex;
+  min-height: 0;
+}
+
+/* 왼쪽 탭 목록 */
+.settings-tabs {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  width: 180px;
+  flex-shrink: 0;
+  padding: 16px 12px;
+  border-right: 1px solid var(--line);
+}
+
+.settings-tab {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 9px 12px;
+  font-size: 0.85rem;
+  text-align: left;
+  border-radius: 8px;
+}
+
+.settings-tab:hover {
+  background: var(--line);
+}
+
+.settings-tab.active {
+  color: var(--accent);
+  font-weight: 600;
+  background: var(--today);
+}
+
+.settings-tab-icon {
+  display: grid;
+  place-items: center;
+}
+
+.settings-reset {
+  margin-top: auto; /* 탭 목록 맨 아래로 */
+  padding: 6px 12px;
+  font-size: 0.8rem;
+  text-align: left;
+  color: var(--accent);
+}
+
+.settings-reset:disabled {
+  color: var(--muted);
+  cursor: default;
+}
+
+/* 오른쪽 내용 */
+.settings-content {
+  flex: 1;
+  min-width: 0;
+  padding: 16px 20px;
+  overflow-y: auto;
+}
+
+.settings-content h2 {
+  margin: 0 0 12px;
+  font-size: 1.3rem;
+}
+
+.settings-section {
+  margin-bottom: 12px;
+  padding: 10px 14px;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+}
+
+.settings-section h3 {
+  margin: 0 0 6px;
+  padding-left: 8px;
+  font-size: 0.85rem;
+  border-left: 3px solid var(--accent);
+}
+
+.settings-empty {
+  margin: 0;
+  font-size: 0.8rem;
+  color: var(--muted);
+}
+
+.settings-error {
+  margin: 0 0 10px;
+  font-size: 0.8rem;
+  color: var(--danger);
+}
+
+/* 보기 방식 카드 */
+.style-choices {
+  display: flex;
+  gap: 12px;
+  padding: 4px 0 10px;
+  border-bottom: 1px solid var(--line);
+}
+
+.style-choice {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+  padding: 8px 12px;
+  font-size: 0.8rem;
+  color: var(--muted);
+  border: 2px solid transparent;
+  border-radius: 8px;
+}
+
+.style-choice:hover {
+  background: var(--line);
+}
+
+.style-choice.selected {
+  color: var(--accent);
+  border-color: var(--accent);
+}
+
+/* 설정 한 줄: 이름(+설명) ... 입력 */
+.setting-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 8px 0;
+  font-size: 0.85rem;
+}
+
+.setting-row + .setting-row {
+  border-top: 1px solid var(--line);
+}
+
+.setting-row small {
+  display: block;
+  font-size: 0.72rem;
+  color: var(--muted);
+}
+
+.setting-row select {
+  width: 120px;
+  padding: 3px 6px;
+  font: inherit;
+  color: var(--text);
+  background: var(--editor-bg);
+  border: 1px solid var(--line);
+  border-radius: 6px;
+}
+
+/* ---- 디스플레이 효과 (설정 > 캘린더) ---- */
+
+/* 주 번호: 맨 왼쪽에 좁은 열 하나를 더한다 */
+.with-week-numbers .weekdays,
+.with-week-numbers .month-grid {
+  grid-template-columns: 28px repeat(7, minmax(0, 1fr));
+}
+
+.week-number {
+  display: flex;
+  justify-content: center;
+  padding-top: 6px;
+  font-size: 0.7rem;
+  color: var(--muted);
+}
+
+/* 그림자 */
+.tile-shadow :is(.weekday, .day-cell, .month-tab) {
+  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.18);
+}
+
+.tile-shadow .day-cell.editing {
+  box-shadow: inset 0 0 0 2px var(--accent), 0 2px 6px rgba(0, 0, 0, 0.18);
+}
+
+/* 유리 효과: 칸 뒤에 비치는 것을 흐리게. 칸이 투명할수록, 뒤에 무늬가 있을수록(바탕화면 투명 창) 잘 보인다 */
+.tile-glass :is(.weekday, .day-cell, .month-tab) {
+  backdrop-filter: blur(10px) saturate(1.2);
+}
+
+/* 설정 창: 켜기/끄기 스위치 */
+.switch {
+  position: relative;
+  width: 40px;
+  height: 22px;
+  flex-shrink: 0;
+  border-radius: 11px;
+  background: var(--muted);
+  transition: background 0.15s;
+}
+
+.switch::after {
+  content: '';
+  position: absolute;
+  top: 3px;
+  left: 3px;
+  width: 16px;
+  height: 16px;
+  border-radius: 50%;
+  background: #fff;
+  transition: transform 0.15s;
+}
+
+.switch[aria-checked='true'] {
+  background: var(--accent);
+}
+
+.switch[aria-checked='true']::after {
+  transform: translateX(18px);
+}
+
+.switch:disabled {
+  opacity: 0.4;
+  cursor: default;
+}
+
+.setting-row input[type='range'] {
+  width: 120px;
+}
+
+.range-value {
+  display: inline-block;
+  width: 3em;
+  font-size: 0.8rem;
+  text-align: right;
+}
+
+/* 공휴일 이름: 날짜 옆, 길면 말줄임 */
+.holiday-name {
+  min-width: 0;
+  overflow: hidden;
+  font-size: 0.7rem;
+  font-weight: 500;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  color: var(--sunday);
+}
+
+/* 24절기: 쉬는 날이 아니라 옅게 */
+.solar-term {
+  flex-shrink: 0;
+  font-size: 0.7rem;
+  font-weight: 400;
+  color: var(--muted);
+}
+
+/* 음력: 날짜 줄 오른쪽 끝 */
+.lunar-date {
+  margin-left: auto;
+  flex-shrink: 0;
+  font-size: 0.68rem;
+  font-weight: 400;
+  color: var(--muted);
 }

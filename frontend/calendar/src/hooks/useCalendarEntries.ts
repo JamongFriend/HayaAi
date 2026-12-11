@@ -1,18 +1,18 @@
 import { useCallback, useEffect, useMemo, useState } from 'react'
-import { ApiError, calendarApi, type CalendarEntry, type DayInput } from '../api/calendarApi'
+import { ApiError, calendarApi, type CalendarEntry, type CalendarStyle, type DayInput } from '../api/calendarApi'
 import { monthRows, toIsoDate } from '../lib/dates'
 
 /**
- * 한 달 화면(지난달 마지막 주 ~ 다음 달 첫 주)의 항목과 날짜 배경색을 불러오고, 하루를 저장한 뒤 화면 상태를 맞춘다.
+ * 한 달 화면(보기 방식에 따라 그 달만, 또는 지난달 마지막 주 ~ 다음 달 첫 주)의 항목과 날짜 배경색을 불러오고, 하루를 저장한 뒤 화면 상태를 맞춘다.
  * 화면 컴포넌트는 API 호출 방법을 몰라도 되도록 여기에 모았다.
  */
-export function useCalendarEntries(month: Date) {
+export function useCalendarEntries(month: Date, style: CalendarStyle, monthGap: boolean) {
   const [entries, setEntries] = useState<CalendarEntry[]>([])
   const [backgrounds, setBackgrounds] = useState<Map<string, string>>(new Map()) // 'yyyy-MM-dd' → '#rrggbb'
   const [loading, setLoading] = useState(false)
   const [error, setError] = useState<string | null>(null)
 
-  const rows = useMemo(() => monthRows(month), [month])
+  const rows = useMemo(() => monthRows(month, style, monthGap), [month, style, monthGap])
   // 화면에 보이는 첫 날 ~ 마지막 날 (빈칸 null 은 건너뛴다)
   const days = rows.flat().filter((d): d is Date => d !== null)
   const from = toIsoDate(days[0])

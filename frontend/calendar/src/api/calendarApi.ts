@@ -1,4 +1,6 @@
-// 캘린더 REST API 클라이언트. 백엔드 CalendarEntryController(/api/entries) / CalendarDayController(/api/days) 와 대응한다.
+// 캘린더 REST API 클라이언트. 백엔드 CalendarEntryController(/api/entries), CalendarDayController(/api/days),
+// CalendarSettingController(/api/calendar-settings), SpecialDayController(/api/special-days),
+// LunarCalendarController(/api/lunar-dates) 와 대응한다.
 
 /** 서버 응답 (CalendarEntryResponse) */
 export interface CalendarEntry {
@@ -37,6 +39,49 @@ export interface Day {
 export interface DayStyle {
   date: string
   backgroundColor: string | null
+}
+
+/** 월간 달력 보기 방식. 변동 월 = 앞뒤 달 조금씩, 전체 월 = 그 달만 */
+export type CalendarStyle = 'ROLLING_MONTH' | 'FULL_MONTH'
+
+/** 캘린더 설정 (CalendarSettingDto). 설정 창의 묶음 하나 = 필드 하나 */
+export interface CalendarSettings {
+  layout: {
+    style: CalendarStyle
+    maxRows: number // 한 화면에 보이는 줄(주) 수, 더 많으면 스크롤
+    pastWeeks: number // 이번 달을 열 때 오늘이 있는 주보다 몇 주 앞부터 보일지
+  }
+  display: {
+    monthGap: boolean // 달이 바뀌는 곳에서 줄을 끊기 (계단 모양)
+    weekNumbers: boolean // 줄 왼쪽에 주 번호
+    shadow: boolean
+    glass: boolean // 칸 뒤 배경 흐리게
+    transparency: number // 칸 배경이 비치는 정도(%), 0~90
+  }
+  holiday: {
+    show: boolean // 대한민국 공휴일 표시
+  }
+  lunar: {
+    showLunar: boolean // 날짜마다 음력
+    showSolarTerms: boolean // 24절기 이름
+  }
+}
+
+/** 특일 (SpecialDayResponse): 공휴일 또는 24절기 */
+export interface SpecialDay {
+  date: string // 'yyyy-MM-dd'
+  name: string
+  kind: 'HOLIDAY' | 'SOLAR_TERM'
+}
+
+/** 음력 (LunarDateResponse) */
+export interface LunarDate {
+  date: string // 양력 'yyyy-MM-dd'
+  year: number
+  month: number
+  day: number
+  leapMonth: boolean
+  label: string // "10.23", 윤달이면 "윤6.1"
 }
 
 /** 서버 오류 (RFC 9457 Problem Details) 를 담는 예외 */
@@ -83,4 +128,19 @@ export const calendarApi = {
    */
   saveDay: (date: string, input: DayInput) =>
     request<Day>(`/api/days/${date}`, { method: 'PUT', body: JSON.stringify(input) }),
+
+  /** 기간의 공휴일·절기. 서버가 출처 API 를 못 쓰면 빈 목록 */
+  listSpecialDays: (from: string, to: string) => request<SpecialDay[]>(`/api/special-days?from=${from}&to=${to}`),
+
+  /** 기간의 날짜별 음력 */
+  listLunarDates: (from: string, to: string) => request<LunarDate[]>(`/api/lunar-dates?from=${from}&to=${to}`),
+
+  /** 캘린더 설정 (저장된 게 없으면 서버 기본값) */
+  getSettings: () => request<CalendarSettings>('/api/calendar-settings'),
+
+  saveSettings: (settings: CalendarSettings) =>
+    request<CalendarSettings>('/api/calendar-settings', { method: 'PUT', body: JSON.stringify(settings) }),
+
+  /** 기본값으로 되돌리기 → 기본값 */
+  resetSettings: () => request<CalendarSettings>('/api/calendar-settings', { method: 'DELETE' }),
 }

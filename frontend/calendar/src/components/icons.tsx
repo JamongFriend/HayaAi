@@ -144,3 +144,46 @@ export const PowerIcon = () => (
     <path d="M7 6.5a7 7 0 1 0 10 0" />
   </Svg>
 )
+
+// ---- 설정 창 탭 ----
+
+/** 캘린더 구조: 3x3 격자 */
+export const LayoutIcon = () => (
+  <Svg>
+    <rect x="3" y="3" width="18" height="18" rx="2" />
+    <path d="M3 9h18" />
+    <path d="M3 15h18" />
+    <path d="M9 3v18" />
+    <path d="M15 3v18" />
+  </Svg>
+)
+
+/** 셀: 칸 하나와 그 안의 줄 */
+export const CellIcon = () => (
+  <Svg>
+    <rect x="4" y="4" width="16" height="16" rx="2" />
+    <path d="M8 9h8" />
+    <path d="M8 13h6" />
+  </Svg>
+)
+
+/** 글꼴 및 색상: 글자 A 와 물방울 */
+export const FontIcon = () => (
+  <Svg>
+    <path d="M3 18L8 6l5 12" />
+    <path d="M5 14h6" />
+    <path d="M18 10c-1.5 2-2.5 3.3-2.5 4.5a2.5 2.5 0 0 0 5 0c0-1.2-1-2.5-2.5-4.5z" />
+  </Svg>
+)
+
+/** 고급: 세로 조절 막대 */
+export const AdvancedIcon = () => (
+  <Svg>
+    <path d="M6 4v16" />
+    <path d="M12 4v16" />
+    <path d="M18 4v16" />
+    <circle cx="6" cy="9" r="2" fill="currentColor" />
+    <circle cx="12" cy="15" r="2" fill="currentColor" />
+    <circle cx="18" cy="7" r="2" fill="currentColor" />
+  </Svg>
+)
