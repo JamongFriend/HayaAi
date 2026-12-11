@@ -2,7 +2,6 @@ import { useEffect, useRef, useState } from 'react'
 
 interface Props {
   initialValue?: string
-  placeholder?: string
   /** Enter 로 제출. true 를 돌려주면 입력창을 비우고 계속 연다 (연속 입력) */
   onSubmit: (text: string) => Promise<boolean> | boolean
   onClose: () => void
@@ -13,7 +12,7 @@ interface Props {
  * - Enter: 저장, Esc: 닫기, 포커스를 잃으면: 내용이 있으면 저장하고 닫기
  * - 한글 IME 조합 중의 Enter 는 무시한다 (안 그러면 마지막 글자가 한 번 더 저장되는 버그가 생긴다)
  */
-export function InlineInput({ initialValue = '', placeholder, onSubmit, onClose }: Props) {
+export function InlineInput({ initialValue = '', onSubmit, onClose }: Props) {
   const [value, setValue] = useState(initialValue)
   const [busy, setBusy] = useState(false)
   const inputRef = useRef<HTMLInputElement>(null)
@@ -47,7 +46,6 @@ export function InlineInput({ initialValue = '', placeholder, onSubmit, onClose 
       ref={inputRef}
       className="inline-input"
       value={value}
-      placeholder={placeholder}
       disabled={busy}
       onChange={(e) => setValue(e.target.value)}
       onKeyDown={(e) => {

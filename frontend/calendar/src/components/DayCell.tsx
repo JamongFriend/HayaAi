@@ -30,17 +30,17 @@ export function DayCell({ date, inMonth, isToday, entries, onAdd, onToggle, onEd
     <div className={classes} onDoubleClick={() => setAdding(true)}>
       <div className="day-number">{date.getDate()}</div>
       <ul className="entries">
-        {entries.map((entry) => (
-          <EntryItem key={entry.id} entry={entry} onToggle={onToggle} onEdit={onEdit} onDelete={onDelete} />
+        {entries.map((entry, i) => (
+          <EntryItem key={entry.id} number={i + 1} entry={entry} onToggle={onToggle} onEdit={onEdit} onDelete={onDelete} />
         ))}
+        {/* 새 항목 입력줄: 다음 번호를 미리 붙여서 목록에 이어 쓰는 것처럼 보이게 한다 */}
+        {adding && (
+          <li className="entry">
+            <span className="entry-number">{entries.length + 1}.</span>
+            <InlineInput onSubmit={(text) => onAdd(date, text)} onClose={() => setAdding(false)} />
+          </li>
+        )}
       </ul>
-      {adding && (
-        <InlineInput
-          placeholder="15:00 회의"
-          onSubmit={(text) => onAdd(date, text)}
-          onClose={() => setAdding(false)}
-        />
-      )}
     </div>
   )
 }
