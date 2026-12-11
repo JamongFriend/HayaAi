@@ -4,7 +4,7 @@ dependencies {
 	implementation 'org.springframework.boot:spring-boot-starter-data-jpa'
 
 	// LLM 공급자에 독립적인 Spring AI API(ChatClient, @Tool)만 의존한다.
-	// 어떤 공급자(Gemini/Claude/Ollama)를 쓸지는 실행 앱(app-haya)이 starter 로 결정한다.
+	// 어떤 공급자(Gemini/Claude/Ollama)를 쓸지는 실행 앱(app-hayaai)이 starter 로 결정한다.
 	implementation 'org.springframework.ai:spring-ai-client-chat'
 
 	testImplementation 'org.springframework.boot:spring-boot-starter-test'

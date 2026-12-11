@@ -2,7 +2,12 @@ spring:
   application:
     name: calendar
 
-  # 하야아이(app-haya)와 같은 DB를 기본값으로 쓴다.
+  # 비밀 값(DB 비밀번호): 저장소 루트의 .env 를 properties 로 읽는다 (gitignore 됨, 없으면 건너뜀)
+  # OS 환경변수가 있으면 그쪽이 우선한다 → 배포 환경에서는 환경변수로 덮어쓰면 된다
+  config:
+    import: optional:file:.env[.properties]
+
+  # 하야아이(app-hayaai)와 같은 DB를 기본값으로 쓴다.
   # → 개발 중 캘린더 앱에 적은 항목을 나중에 하야아이에서도 그대로 볼 수 있다.
   datasource:
     url: jdbc:mysql://${DB_HOST:localhost}:${DB_PORT:3306}/${DB_NAME:hayaai}?createDatabaseIfNotExist=true&serverTimezone=Asia/Seoul&characterEncoding=UTF-8

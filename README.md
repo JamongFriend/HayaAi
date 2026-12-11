@@ -54,14 +54,14 @@ Gradle 멀티 모듈입니다. 기능 모듈을 조합해서 실행 앱을 만�
 HayaAi
 ├─ calendar/     캘린더 모듈 (할 일·일정 항목). assistant 를 참조하지 않아 단독 앱으로도 배포 가능
 ├─ assistant/    아이 모듈 (LLM 대화, 캘린더 도구, 캐릭터)
-├─ app-haya/     실행 앱 = assistant + calendar. LLM 공급자, DB 드라이버, application.yml 결정
+├─ app-hayaai/     실행 앱 = assistant + calendar. LLM 공급자, DB 드라이버, application.yml 결정
 ├─ app-calendar/ 캘린더 전용 실행 앱 = calendar + 캘린더 화면 (아이 코드·Spring AI 미포함)
 └─ frontend/
    └─ calendar/  캘린더 화면 (React)
 ```
 - 백엔드와 프론트엔드는 **코드는 분리**(`calendar/` vs `frontend/calendar/`)하고, **배포는 실행 앱에서 하나로 합칩니다**(설치 파일 하나로 받는 PC 앱이므로).
 - 기능 모듈(`calendar`)은 화면을 갖지 않고 API만 제공합니다. 어떤 화면을 묶을지는 실행 앱이 정합니다 (하야아이는 나중에 캘린더 + 대화 화면을 따로 가짐).
-- 의존 방향: `app-haya → assistant → calendar` (calendar 는 아무것도 모름)
+- 의존 방향: `app-hayaai → assistant → calendar` (calendar 는 아무것도 모름)
 - `app-calendar`의 빌드 결과물에는 아이 코드와 Spring AI가 들어가지 않습니다.
 
 ### assistant 모듈
@@ -79,7 +79,7 @@ assistant/src/main/java/io/github/JamongFriend/HayaAi/assistant
    └─ PersonaConfig.java        캐릭터 파일 → Persona 빈 생성
 
 assistant/src/main/resources/personas/hayasaka-ai.yml   기본 캐릭터 (하야사카 아이)
-app-haya/src/main/resources/application.yml             실행 설정 (DB, LLM, 캐릭터 선택)
+app-hayaai/src/main/resources/application.yml             실행 설정 (DB, LLM, 캐릭터 선택)
 ```
 레이어 의존 방향: `presentation → application → domain ← infrastructure`
 
@@ -118,7 +118,7 @@ API 서버는 `127.0.0.1`에만 열려 있어 같은 네트워크의 다른 기�
 
 ### 1. LLM 공급자 추상화
 비즈니스 코드는 Spring AI의 `ChatClient`에만 의존하고, 특정 공급자의 SDK는 쓰지 않습니다. 모듈 수준에서도 assistant 모듈은 공급자 중립 API(`spring-ai-client-chat`)만 의존하고, 어떤 공급자를 쓸지는 실행 앱이 정합니다.
-`app-haya/build.gradle`의 모델 starter와 API 키만 바꾸면 Gemini ↔ Claude ↔ Ollama(로컬)로 교체할 수 있고, `AssistantService`는 고칠 필요가 없습니다.
+`app-hayaai/build.gradle`의 모델 starter와 API 키만 바꾸면 Gemini ↔ Claude ↔ Ollama(로컬)로 교체할 수 있고, `AssistantService`는 고칠 필요가 없습니다.
 
 ### 2. 도구 기반 데이터 접근
 LLM이 SQL을 만들거나 DB에 직접 접근하지 않습니다. `CalendarTools`에 공개한 메서드만 호출할 수 있어서, 데이터를 다루는 범위와 검증은 백엔드가 책임집니다. `CalendarTools`는 입력 검증만 하고 실제 로직은 `CalendarEntryService`에 맡겨서, 나중에 REST API 같은 다른 입구가 생겨도 같은 서비스를 재사용합니다.
@@ -166,9 +166,9 @@ setx DB_PASSWORD "MySQL비밀번호"
 
 ### 3. 실행
 ```powershell
-.\gradlew.bat :app-haya:bootRun --console=plain
+.\gradlew.bat :app-hayaai:bootRun --console=plain
 ```
-또는 IntelliJ에서 `app-haya` 모듈의 `HayaAiApplication`을 실행합니다. `exit`를 입력하면 종료됩니다.
+또는 IntelliJ에서 `app-hayaai` 모듈의 `HayaAiApplication`을 실행합니다. `exit`를 입력하면 종료됩니다.
 
 ### 대화 예시
 ```
@@ -206,7 +206,7 @@ npm run dev      # http://localhost:5173 (/api 는 8080 으로 전달)
 ```powershell
 .\gradlew.bat test
 ```
-모듈 단위 테스트(`assistant`)는 DB와 LLM 없이 실행됩니다. `app-haya`의 `contextLoads`는 스프링 컨텍스트 전체를 띄우기 때문에 **MySQL이 실행 중이어야** 통과합니다.
+모듈 단위 테스트(`assistant`)는 DB와 LLM 없이 실행됩니다. `app-hayaai`의 `contextLoads`는 스프링 컨텍스트 전체를 띄우기 때문에 **MySQL이 실행 중이어야** 통과합니다.
 ```powershell
 .\gradlew.bat :assistant:test :calendar:test   # DB 없이 실행 가능
 ```
