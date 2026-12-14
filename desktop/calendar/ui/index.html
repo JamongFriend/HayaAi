@@ -27,8 +27,14 @@
   <body>
     <p id="message" role="status">캘린더를 켜는 중…</p>
     <script>
+      // PC 를 켠 직후에는 MySQL 이 늦게 켜질 수 있다 (서버가 최대 2분 기다린다, server.rs)
+      const waiting = setTimeout(() => {
+        document.getElementById('message').textContent = '캘린더를 켜는 중…\nMySQL 이 켜지기를 기다리고 있어요.'
+      }, 15000)
+
       // main.rs 가 서버를 켜지 못했을 때 부른다
       function showError(message) {
+        clearTimeout(waiting)
         document.getElementById('message').textContent = message
       }
     </script>

@@ -47,14 +47,15 @@ interface NumberRowProps {
   value: number
   min: number
   max: number
+  disabled?: boolean
   onChange: (value: number) => void
 }
 
 /** 숫자 고르기 한 줄 (min ~ max) */
-export function NumberRow({ label, hint, value, min, max, onChange }: NumberRowProps) {
+export function NumberRow({ label, hint, value, min, max, disabled, onChange }: NumberRowProps) {
   return (
     <SettingRow label={label} hint={hint}>
-      <select value={value} onChange={(e) => onChange(Number(e.target.value))}>
+      <select value={value} disabled={disabled} onChange={(e) => onChange(Number(e.target.value))}>
         {Array.from({ length: max - min + 1 }, (_, i) => min + i).map((n) => (
           <option key={n} value={n}>
             {n}

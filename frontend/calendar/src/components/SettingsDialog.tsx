@@ -4,7 +4,7 @@ import { AdvancedSettingsTab } from './AdvancedSettingsTab'
 import { CellSettingsTab } from './CellSettingsTab'
 import { FontSettingsTab } from './FontSettingsTab'
 import { AdvancedIcon, CellIcon, FontIcon, LayoutIcon } from './icons'
-import { Section, SettingRow, StyleChoice, ToggleRow } from './settingsParts'
+import { NumberRow, Section, SettingRow, StyleChoice, ToggleRow } from './settingsParts'
 
 /**
  * 설정 창 (옵션 메뉴 → 설정). 왼쪽 탭 4개 + 오른쪽 탭 내용.
@@ -29,7 +29,10 @@ const TABS: { id: TabId; label: string; icon: ReactNode }[] = [
   { id: 'advanced', label: '고급', icon: <AdvancedIcon /> },
 ]
 
-/** 서버 DisplayOptions 의 범위와 같게 */
+/** 서버 LayoutOptions, DisplayOptions 의 범위와 같게 */
+const MIN_ROWS = 3
+const MAX_ROWS = 10
+const MAX_PAST_WEEKS = 4
 const MAX_TRANSPARENCY = 90
 
 interface Props {
@@ -108,15 +111,18 @@ export function SettingsDialog({ settings, error, onChange, onChangeSoon, onRese
 
 /** 캘린더 탭: 스타일 / 디스플레이 효과 / 휴일 표시 / 음력 및 절기 표시 */
 function CalendarTab({ settings, onChange }: { settings: CalendarSettings; onChange: (s: CalendarSettings) => void }) {
-  const { style } = settings.layout
+  const { style, maxRows, pastWeeks } = settings.layout
   const display = settings.display
 
   function changeDisplay(patch: Partial<CalendarSettings['display']>) {
     onChange({ ...settings, display: { ...display, ...patch } })
   }
 
-  function changeStyle(style: CalendarSettings['layout']['style']) {
-    onChange({ ...settings, layout: { ...settings.layout, style } })
+  /** 스타일 묶음 일부만 바꿔서 저장. 최대 행을 줄여 지나간 주가 넘치면 함께 줄인다 (서버 규칙: 지나간 주 < 최대 행) */
+  function changeLayout(patch: Partial<CalendarSettings['layout']>) {
+    const next = { ...settings.layout, ...patch }
+    next.pastWeeks = Math.min(next.pastWeeks, next.maxRows - 1)
+    onChange({ ...settings, layout: next })
   }
 
   return (
@@ -128,7 +134,7 @@ function CalendarTab({ settings, onChange }: { settings: CalendarSettings; onCha
             selected={style}
             label="변동 월"
             description="앞뒤 달이 조금씩 보여요"
-            onSelect={changeStyle}
+            onSelect={(v) => changeLayout({ style: v })}
           >
             <RollingMonthPicture />
           </StyleChoice>
@@ -137,11 +143,30 @@ function CalendarTab({ settings, onChange }: { settings: CalendarSettings; onCha
             selected={style}
             label="전체 월"
             description="그 달만 보여요"
-            onSelect={changeStyle}
+            onSelect={(v) => changeLayout({ style: v })}
           >
             <FullMonthPicture />
           </StyleChoice>
         </div>
+
+        <NumberRow
+          label="최대 행"
+          hint={style === 'FULL_MONTH' ? '변동 월에서만 쓸 수 있어요' : '이번 달을 볼 때 한 화면에 보이는 주 수'}
+          value={maxRows}
+          min={MIN_ROWS}
+          max={MAX_ROWS}
+          disabled={style === 'FULL_MONTH'}
+          onChange={(n) => changeLayout({ maxRows: n })}
+        />
+        <NumberRow
+          label="지나간 주 표시"
+          hint={style === 'FULL_MONTH' ? '변동 월에서만 쓸 수 있어요' : '오늘보다 몇 주 앞부터 보일지. 더 앞은 휠을 위로 굴려요'}
+          value={pastWeeks}
+          min={0}
+          max={Math.min(MAX_PAST_WEEKS, maxRows - 1)}
+          disabled={style === 'FULL_MONTH'}
+          onChange={(n) => changeLayout({ pastWeeks: n })}
+        />
       </Section>
 
       <Section title="디스플레이 효과">

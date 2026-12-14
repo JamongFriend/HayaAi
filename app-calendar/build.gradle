@@ -59,5 +59,6 @@ tasks.register('desktopRun', Exec) {
 	workingDir rootProject.file('desktop/calendar')
 	// PATH 가 아직 갱신되지 않은 터미널에서도 되게 설치 위치를 직접 쓴다
 	def cargo = new File(System.getProperty('user.home'), '.cargo/bin/cargo.exe')
-	commandLine(cargo.exists() ? cargo.path : 'cargo', 'run')
+	// --release: 콘솔 창 없이 뜬다. 자동 실행에 등록되는 것도 이 파일이다 (target/release/haya-calendar.exe)
+	commandLine(cargo.exists() ? cargo.path : 'cargo', 'run', '--release')
 }

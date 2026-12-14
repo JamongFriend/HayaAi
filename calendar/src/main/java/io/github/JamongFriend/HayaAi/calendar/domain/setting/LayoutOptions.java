@@ -12,8 +12,8 @@ import jakarta.persistence.Enumerated;
  * 검증은 생성자에 있어서, 화면에서 오든 DB 에서 읽든 잘못된 조합은 만들어질 수 없다.
  *
  * @param style     보기 방식
- * @param maxRows   한 화면에 보이는 줄(주) 수. 더 많으면 스크롤
- * @param pastWeeks 이번 달을 열었을 때 오늘이 있는 주보다 몇 주 앞부터 보이게 할지
+ * @param maxRows   변동 월로 이번 달을 볼 때 한 화면에 보이는 줄(주) 수 (스크롤 없음)
+ * @param pastWeeks 이때 오늘이 있는 주보다 몇 주 앞부터 보이게 할지
  */
 @Embeddable
 public record LayoutOptions(

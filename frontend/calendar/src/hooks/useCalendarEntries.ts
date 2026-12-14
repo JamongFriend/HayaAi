@@ -1,35 +1,39 @@
-import { useCallback, useEffect, useMemo, useState } from 'react'
-import { calendarApi, errorMessage, type CalendarEntry, type CalendarStyle, type Day, type DayInput, type DayOfWeek, type RecurrenceInput } from '../api/calendarApi'
-import { monthRows, toIsoDate } from '../lib/dates'
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import { calendarApi, errorMessage, type CalendarEntry, type Day, type DayInput, type RecurrenceInput } from '../api/calendarApi'
+import { toIsoDate, type WeekRow } from '../lib/dates'
 
 /**
- * 한 달 화면(보기 방식에 따라 그 달만, 또는 지난달 마지막 주 ~ 다음 달 첫 주)의 항목과 날짜 배경색을 불러오고, 하루를 저장한 뒤 화면 상태를 맞춘다.
+ * 화면에 보이는 줄(App.tsx 가 정한다)의 항목과 날짜 배경색을 불러오고, 하루를 저장한 뒤 화면 상태를 맞춘다.
  * 화면 컴포넌트는 API 호출 방법을 몰라도 되도록 여기에 모았다.
  */
-export function useCalendarEntries(month: Date, style: CalendarStyle, monthGap: boolean, startDay: DayOfWeek) {
+export function useCalendarEntries(rows: WeekRow[]) {
   const [entries, setEntries] = useState<CalendarEntry[]>([])
   const [backgrounds, setBackgrounds] = useState<Map<string, string>>(new Map()) // 'yyyy-MM-dd' → '#rrggbb'
   const [loading, setLoading] = useState(false)
   const [error, setError] = useState<string | null>(null)
 
-  const rows = useMemo(() => monthRows(month, style, monthGap, startDay), [month, style, monthGap, startDay])
   // 화면에 보이는 첫 날 ~ 마지막 날 (빈칸 null 은 건너뛴다)
   const days = rows.flat().filter((d): d is Date => d !== null)
   const from = toIsoDate(days[0])
   const to = toIsoDate(days[days.length - 1])
 
+  // 휠이나 달 이동으로 요청이 겹치면 늦게 온 예전 응답은 버린다 (안 그러면 지금 화면에 다른 기간의 항목이 남는다)
+  const latestRequest = useRef(0)
+
   const reload = useCallback(async () => {
+    const request = ++latestRequest.current
     setLoading(true)
     try {
       // 두 요청은 서로 기다릴 필요가 없어서 동시에 보낸다
       const [list, styles] = await Promise.all([calendarApi.list(from, to), calendarApi.listDayStyles(from, to)])
+      if (request !== latestRequest.current) return
       setEntries(list)
       setBackgrounds(new Map(styles.flatMap((s): [string, string][] => (s.backgroundColor ? [[s.date, s.backgroundColor]] : []))))
       setError(null)
     } catch (e) {
-      setError(errorMessage(e))
+      if (request === latestRequest.current) setError(errorMessage(e))
     } finally {
-      setLoading(false)
+      if (request === latestRequest.current) setLoading(false)
     }
   }, [from, to])
 
@@ -94,5 +98,5 @@ export function useCalendarEntries(month: Date, style: CalendarStyle, monthGap: 
     }
   }
 
-  return { rows, byDate, backgrounds, loading, error, clearError: () => setError(null), reload, saveDay, saveRecurrence, setDone }
+  return { byDate, backgrounds, loading, error, clearError: () => setError(null), reload, saveDay, saveRecurrence, setDone }
 }

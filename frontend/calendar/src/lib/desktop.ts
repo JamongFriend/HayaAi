@@ -14,6 +14,10 @@ export const desktop = {
   /** 위치·크기 바꾸기 시작/끝. 끝낼 때 위치가 저장된다 */
   setAdjusting: (adjusting: boolean) => invoke<void>('set_adjusting', { adjusting }),
 
+  /** Windows 에 로그인하면 자동으로 켜지는지. Windows 에 등록된 상태를 그대로 묻는다 (DB 에 저장하지 않음) */
+  getAutostart: () => invoke<boolean>('get_autostart'),
+  setAutostart: (enabled: boolean) => invoke<void>('set_autostart', { enabled }),
+
   /** 숨기기. 트레이 아이콘을 누르면 다시 보인다 */
   hide: () => invoke<void>('hide_window'),
 

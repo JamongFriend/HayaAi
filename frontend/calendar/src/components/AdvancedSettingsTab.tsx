@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
 import type { CalendarSettings, DayOfWeek, Shortcut } from '../api/calendarApi'
 import { DAYS_OF_WEEK, WEEKDAY_NAMES } from '../lib/dates'
+import { desktop, isDesktop } from '../lib/desktop'
 import { keysOf } from '../lib/shortcuts'
 import { NumberRow, Section, SettingRow, ToggleRow } from './settingsParts'
 
@@ -19,7 +20,7 @@ interface Props {
   onChange: (settings: CalendarSettings) => void
 }
 
-/** 고급 탭: 주 / 쉬는 날 / 단축키 */
+/** 고급 탭: 주 / 쉬는 날 / 단축키 / 시작(데스크톱 창에서만) */
 export function AdvancedSettingsTab({ settings, onChange }: Props) {
   const { week, restDays, shortcuts } = settings
   const [recording, setRecording] = useState<ShortcutName | null>(null) // 새 키를 기다리는 단축키
@@ -92,7 +93,44 @@ export function AdvancedSettingsTab({ settings, onChange }: Props) {
         ))}
         <p className="settings-empty">캘린더 화면이 앞에 있을 때만 동작해요. 키를 누르면 바꿀 수 있어요.</p>
       </Section>
+
+      {isDesktop && <StartupSection />}
     </>
+  )
+}
+
+/**
+ * Windows 시작 시 실행. 다른 설정과 달리 서버(DB)가 아니라 Windows 에 저장된다
+ * → 작업 관리자에서 바꿔도 여기에 맞게 보이고, "기본값으로 되돌리기"의 영향을 받지 않는다.
+ */
+function StartupSection() {
+  const [enabled, setEnabled] = useState<boolean | null>(null) // null = 아직 모름
+  const [failed, setFailed] = useState(false)
+
+  useEffect(() => {
+    desktop.getAutostart().then(setEnabled, () => setFailed(true))
+  }, [])
+
+  async function change(next: boolean) {
+    try {
+      await desktop.setAutostart(next)
+      setEnabled(await desktop.getAutostart()) // 정말 바뀌었는지 다시 묻는다
+      setFailed(false)
+    } catch {
+      setFailed(true)
+    }
+  }
+
+  return (
+    <Section title="시작">
+      <ToggleRow
+        label="Windows 시작 시 실행"
+        hint={failed ? 'Windows 설정을 읽거나 바꾸지 못했어요' : 'PC를 켜고 로그인하면 캘린더가 저절로 켜져요'}
+        checked={enabled ?? false}
+        disabled={enabled === null}
+        onChange={(v) => void change(v)}
+      />
+    </Section>
   )
 }
 

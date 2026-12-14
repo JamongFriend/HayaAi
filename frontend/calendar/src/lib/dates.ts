@@ -83,6 +83,46 @@ export function monthRows(month: Date, style: CalendarStyle, monthGap: boolean, 
   ]
 }
 
+/**
+ * 변동 월로 이번 달을 볼 때의 줄: 달에 맞추지 않고 오늘에 맞춘다.
+ * 오늘이 있는 주보다 pastWeeks 주 앞에서 시작해 maxRows 줄 (설정 > 캘린더 > 지나간 주 표시, 최대 행).
+ * → 월말에도 앞으로의 일정이 늘 같은 만큼 보인다.
+ *
+ * weeksBack: 마우스 휠로 거슬러 올라간 주 수 (0 ~ maxWeeksBack)
+ */
+export function rowsAroundToday(
+  today: Date,
+  { maxRows, pastWeeks }: CalendarSettings['layout'],
+  monthGap: boolean,
+  startDay: DayOfWeek,
+  weeksBack: number,
+): WeekRow[] {
+  const start = addDays(startOfWeek(today, startDay), -7 * (pastWeeks + weeksBack))
+  const rows: WeekRow[] = []
+  for (let week = start; rows.length < maxRows + pastWeeks + 1; week = addDays(week, 7)) {
+    const weekEnd = addDays(week, 6)
+    if (monthGap && week.getMonth() !== weekEnd.getMonth()) {
+      // 달이 바뀌는 주는 두 줄로 나눈다 (monthRows 와 같은 계단 모양)
+      rows.push(weekOf(week, startDay, (d) => d.getMonth() === week.getMonth()))
+      rows.push(weekOf(week, startDay, (d) => d.getMonth() === weekEnd.getMonth()))
+    } else {
+      rows.push(weekOf(week, startDay, () => true))
+    }
+  }
+  // 지나간 주가 두 줄로 나뉘면 오늘 줄이 최대 행 밖으로 밀릴 수 있다 → 그만큼 앞줄을 버린다
+  const todayRow = rows.findIndex((row) => row.some((d) => d?.getTime() === today.getTime()))
+  const skip = weeksBack === 0 ? Math.max(0, todayRow - maxRows + 1) : 0
+  return rows.slice(skip, skip + maxRows)
+}
+
+/** 휠로 거슬러 올라갈 수 있는 주 수: 이번 달 1일이 있는 주까지. 그 앞은 '이전 달' 버튼으로 본다 */
+export function maxWeeksBack(today: Date, pastWeeks: number, startDay: DayOfWeek): number {
+  const firstWeek = startOfWeek(startOfMonth(today), startDay)
+  // 반올림: 서머타임이 있는 지역에서는 한 주가 정확히 7 × 24시간이 아닐 수 있다
+  const weeks = Math.round((startOfWeek(today, startDay).getTime() - firstWeek.getTime()) / (7 * 86_400_000))
+  return Math.max(0, weeks - pastWeeks)
+}
+
 /** 날짜가 든 주에서 조건에 맞는 날만 남긴다 */
 function weekOf(day: Date, startDay: DayOfWeek, keep: (d: Date) => boolean): WeekRow {
   const start = startOfWeek(day, startDay)

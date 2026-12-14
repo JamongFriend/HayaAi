@@ -9,6 +9,7 @@ tauri-build = { version = "2", features = [] }
 
 [dependencies]
 tauri = { version = "2", features = ["tray-icon"] }
+tauri-plugin-autostart = "2"
 tauri-plugin-single-instance = "2"
 tauri-plugin-window-state = "2"
 # Tauri 에 없는 Windows 기능(맨 앞 창 확인, 마우스 버튼 확인, 바탕화면 메뉴)에만 쓴다. tauri 가 쓰는 것과 같은 버전이어야 HWND 타입이 맞는다

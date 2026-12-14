@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useMemo, useRef, useState, type WheelEvent } from 'react'
 import { DayCell } from './components/DayCell'
 import { DayEditor } from './components/DayEditor'
 import { NextIcon, OptionsIcon, PrevIcon, WindowIcon } from './components/icons'
@@ -11,7 +11,7 @@ import { useCalendarEntries } from './hooks/useCalendarEntries'
 import { useCalendarSettings } from './hooks/useCalendarSettings'
 import { useDayInfo } from './hooks/useDayInfo'
 import { useToday } from './hooks/useToday'
-import { addMonths, DAYS_OF_WEEK, formatFullDate, restDayColor, startOfMonth, toIsoDate, WEEKDAY_NAMES, weekNumber } from './lib/dates'
+import { addMonths, DAYS_OF_WEEK, formatFullDate, maxWeeksBack, monthRows, restDayColor, rowsAroundToday, startOfMonth, toIsoDate, WEEKDAY_NAMES, weekNumber } from './lib/dates'
 import { useShortcut } from './lib/shortcuts'
 import { playSound } from './lib/sounds'
 import { themeVars } from './lib/theme'
@@ -27,12 +27,49 @@ export default function App() {
   const [month, setMonth] = useState(() => startOfMonth(new Date()))
   const { settings, error: settingsError, save: saveSettings, saveSoon: saveSettingsSoon, reset: resetSettings } = useCalendarSettings()
   const { display, cellDisplay, cellBehavior, week, restDays, shortcuts } = settings
-  const { rows, byDate, backgrounds, loading, error, clearError, reload, saveDay, saveRecurrence, setDone } = useCalendarEntries(
-    month,
-    settings.layout.style,
-    display.monthGap,
-    week.startDay,
+  const todayDate = useToday() // 자정이 지나면 저절로 바뀐다
+  const today = toIsoDate(todayDate)
+  const viewingOtherMonth =
+    month.getFullYear() !== todayDate.getFullYear() || month.getMonth() !== todayDate.getMonth()
+
+  /*
+   * 보여 줄 줄(주). 변동 월로 이번 달을 볼 때만 오늘을 기준으로 정해진 줄 수를 보여 주고 (지나간 주 표시, 최대 행),
+   * 다른 달이나 전체 월은 그 달의 모든 줄을 보여 준다.
+   */
+  const { layout } = settings
+  const aroundToday = layout.style === 'ROLLING_MONTH' && !viewingOtherMonth
+  const [scrolledBack, setScrolledBack] = useState(0) // 휠로 거슬러 올라간 주 수
+  const weeksBack = Math.min(scrolledBack, maxWeeksBack(todayDate, layout.pastWeeks, week.startDay))
+  const rows = useMemo(
+    () =>
+      aroundToday
+        ? rowsAroundToday(todayDate, layout, display.monthGap, week.startDay, weeksBack)
+        : monthRows(month, layout.style, display.monthGap, week.startDay),
+    [aroundToday, todayDate, layout, display.monthGap, week.startDay, weeksBack, month],
   )
+
+  /** 달 이동. 휠로 올라가 있던 것은 처음으로 되돌린다 */
+  function goToMonth(next: Date) {
+    setScrolledBack(0)
+    setMonth(next)
+  }
+
+  /** 휠: 오늘 기준 화면에서 빠진 이번 달 앞쪽 주를 한 주씩 본다 */
+  const wheelDistance = useRef(0)
+  function onWheel(e: WheelEvent) {
+    if (!aroundToday) return
+    const cell = (e.target as Element).closest('.day-cell')
+    if (cell && cell.scrollHeight > cell.clientHeight) return // 항목이 많은 칸은 그 칸 안에서 스크롤
+    // 터치패드는 작은 값을 여러 번 보낸다 → 휠 한 칸(100)만큼 모일 때마다 한 주
+    if (Math.sign(e.deltaY) !== Math.sign(wheelDistance.current)) wheelDistance.current = 0
+    wheelDistance.current += e.deltaY
+    const steps = Math.trunc(wheelDistance.current / 100)
+    if (steps === 0) return
+    wheelDistance.current -= steps * 100
+    setScrolledBack(Math.max(0, Math.min(weeksBack - steps, maxWeeksBack(todayDate, layout.pastWeeks, week.startDay))))
+  }
+
+  const { byDate, backgrounds, loading, error, clearError, reload, saveDay, saveRecurrence, setDone } = useCalendarEntries(rows)
   const dayInfo = useDayInfo(rows, {
     holidays: settings.holiday.show,
     solarTerms: settings.lunar.showSolarTerms,
@@ -57,10 +94,6 @@ export default function App() {
     if (calendarBackground) root.setProperty('--panel-color', calendarBackground)
     else root.removeProperty('--panel-color')
   }, [calendarBackground])
-  const todayDate = useToday() // 자정이 지나면 저절로 바뀐다
-  const today = toIsoDate(todayDate)
-  const viewingOtherMonth =
-    month.getFullYear() !== todayDate.getFullYear() || month.getMonth() !== todayDate.getMonth()
   const [editing, setEditing] = useState<Editing | null>(null)
   const [optionsOpen, setOptionsOpen] = useState(false)
   const [settingsOpen, setSettingsOpen] = useState(false)
@@ -102,7 +135,7 @@ export default function App() {
           다른 달을 보고 있을 때만 그 달을 옆에 작게 표시한다 (제목만으로는 지금 몇 월을 보는지 알 수 없으므로)
         */}
         <h1 className="header-title">
-          <button className="month-title" onClick={() => setMonth(startOfMonth(todayDate))} title="이번 달로">
+          <button className="month-title" onClick={() => goToMonth(startOfMonth(todayDate))} title="이번 달로">
             {formatFullDate(todayDate)}
           </button>
           {viewingOtherMonth && (
@@ -113,10 +146,10 @@ export default function App() {
         </h1>
 
         <div className="header-right">
-          <button className="icon-button" onClick={() => setMonth((m) => addMonths(m, -1))} aria-label="이전 달" title="이전 달">
+          <button className="icon-button" onClick={() => goToMonth(addMonths(month, -1))} aria-label="이전 달" title="이전 달">
             <PrevIcon />
           </button>
-          <button className="icon-button" onClick={() => setMonth((m) => addMonths(m, 1))} aria-label="다음 달" title="다음 달">
+          <button className="icon-button" onClick={() => goToMonth(addMonths(month, 1))} aria-label="다음 달" title="다음 달">
             <NextIcon />
           </button>
           {isDesktop && (
@@ -141,7 +174,7 @@ export default function App() {
           {optionsOpen && (
             <OptionsMenu
               month={month}
-              onJump={setMonth}
+              onJump={goToMonth}
               onAdjustWindow={() => setAdjustingWindow(true)}
               onOpenRecurrences={() => setRecurrencesOpen(true)}
               onOpenSettings={() => setSettingsOpen(true)}
@@ -169,7 +202,7 @@ export default function App() {
       </div>
 
       {/* 계단 모양 달력 (lib/dates.ts monthRows): 달마다 블록이 끊기고, 빈칸(null)은 배경이 비친다 */}
-      <div className="month-grid" style={{ gridTemplateRows: `repeat(${rows.length}, ${rowHeight})` }}>
+      <div className="month-grid" onWheel={onWheel} style={{ gridTemplateRows: `repeat(${rows.length}, ${rowHeight})` }}>
         {rows.map((row, r) => [
           display.weekNumbers && (
             <div key={`week-${r}`} className="week-number">
