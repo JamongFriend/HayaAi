@@ -43,3 +43,6 @@ out/
 ### Claude Code (local only) ###
 CLAUDE.md
 CLAUDE.local.md
+
+### 참고용 스크린샷 (개인 일정이 보일 수 있음) ###
+/frontend/calendar/src/images/
