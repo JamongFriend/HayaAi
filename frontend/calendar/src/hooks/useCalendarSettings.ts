@@ -24,6 +24,9 @@ export const DEFAULT_SETTINGS: CalendarSettings = {
     holidayText: null,
     solarTermText: null,
   },
+  week: { startDay: 'SUNDAY', firstWeek: 1 },
+  restDays: { show: true, days: ['SATURDAY', 'SUNDAY'] },
+  shortcuts: { toggleDone: { enabled: false, keys: 'Ctrl+Alt+F' }, saveEdit: { enabled: false, keys: 'Ctrl+Alt+E' } },
 }
 
 /** 색을 끄는 동안처럼 값이 계속 바뀔 때, 이만큼 멈추면 저장한다 */

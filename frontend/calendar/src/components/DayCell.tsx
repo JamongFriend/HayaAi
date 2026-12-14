@@ -1,5 +1,6 @@
 import type { CalendarEntry, CalendarSettings } from '../api/calendarApi'
 import { cellBackground } from '../lib/colors'
+import { isRestDay, restDayColor } from '../lib/dates'
 import { arrangeEntries } from '../lib/entries'
 import { EntryItem } from './EntryItem'
 
@@ -23,7 +24,7 @@ interface Props {
 /** 달력의 날짜 칸 하나. 더블클릭하면 그날 목록 편집 팝업이 열린다 */
 export function DayCell(props: Props) {
   const { date, inMonth, isToday, isEditing, monthLabel, holidays, solarTerms, lunar, backgroundColor, entries, settings, onToggleDone, onOpen } = props
-  const { cellStyle, cellDisplay, cellBehavior } = settings
+  const { cellStyle, cellDisplay, cellBehavior, restDays } = settings
   const day = date.getDay()
 
   const classes = [
@@ -31,9 +32,9 @@ export function DayCell(props: Props) {
     inMonth ? '' : 'other-month',
     isToday ? 'today' : '',
     isEditing ? 'editing' : '',
-    holidays.length > 0 || day === 0 || day === 6 ? 'rest-day' : '', // 배경색 (설정 > 글꼴 및 색상 > 쉬는 날 배경)
+    holidays.length > 0 || isRestDay(day, restDays) ? 'rest-day' : '', // 배경색 (설정 > 글꼴 및 색상 > 쉬는 날 배경)
     // 공휴일은 일요일처럼 빨갛게 (토요일인 공휴일도 빨강)
-    holidays.length > 0 || day === 0 ? 'sunday' : day === 6 ? 'saturday' : '',
+    holidays.length > 0 ? 'sunday' : restDayColor(day, restDays),
   ].filter(Boolean).join(' ')
 
   return (

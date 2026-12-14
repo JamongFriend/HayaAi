@@ -17,7 +17,7 @@ import jakarta.persistence.PostLoad;
  *   - lunar   : 캘린더 탭 > 음력 및 절기 표시 (LunarOptions)
  *   - cellStyle, cellDisplay, cellBehavior, cellSound : 셀 탭 > 스타일, 표시, 동작, 소리 (Cell...Options)
  *   - calendarFont, entryFont, colors : 글꼴 및 색상 탭 (TextStyle 두 벌, ColorOptions)
- *   - 예정    : 고급 탭
+ *   - week, restDays, shortcuts : 고급 탭 > 주, 쉬는 날, 단축키
  * → 화면의 묶음과 저장 구조가 같은 모양이라 항목을 추가할 때 어디에 넣을지 분명하다.
  *
  * 기본값은 defaults() 한 곳에만 있다. DB 에 행이 없으면(처음 실행, 초기화 후) 기본값을 쓴다.
@@ -77,6 +77,15 @@ public class CalendarSetting {
     @Embedded
     private ColorOptions colors;
 
+    @Embedded
+    private WeekOptions week;
+
+    @Embedded
+    private RestDayOptions restDays;
+
+    @Embedded
+    private ShortcutOptions shortcuts;
+
     protected CalendarSetting() {
     }
 
@@ -84,7 +93,8 @@ public class CalendarSetting {
     public CalendarSetting(LayoutOptions layout, DisplayOptions display, HolidayOptions holiday, LunarOptions lunar,
                            CellStyleOptions cellStyle, CellDisplayOptions cellDisplay,
                            CellBehaviorOptions cellBehavior, CellSoundOptions cellSound,
-                           TextStyle calendarFont, TextStyle entryFont, ColorOptions colors) {
+                           TextStyle calendarFont, TextStyle entryFont, ColorOptions colors,
+                           WeekOptions week, RestDayOptions restDays, ShortcutOptions shortcuts) {
         this.id = SINGLETON_ID;
         changeLayout(layout);
         changeDisplay(display);
@@ -97,12 +107,16 @@ public class CalendarSetting {
         changeCalendarFont(calendarFont);
         changeEntryFont(entryFont);
         changeColors(colors);
+        changeWeek(week);
+        changeRestDays(restDays);
+        changeShortcuts(shortcuts);
     }
 
     public static CalendarSetting defaults() {
         return new CalendarSetting(LayoutOptions.defaults(), DisplayOptions.defaults(), HolidayOptions.defaults(), LunarOptions.defaults(),
                 CellStyleOptions.defaults(), CellDisplayOptions.defaults(), CellBehaviorOptions.defaults(), CellSoundOptions.defaults(),
-                TextStyle.calendarDefaults(), TextStyle.entryDefaults(), ColorOptions.defaults());
+                TextStyle.calendarDefaults(), TextStyle.entryDefaults(), ColorOptions.defaults(),
+                WeekOptions.defaults(), RestDayOptions.defaults(), ShortcutOptions.defaults());
     }
 
     /**
@@ -143,6 +157,15 @@ public class CalendarSetting {
         }
         if (colors == null) {
             colors = ColorOptions.defaults();
+        }
+        if (week == null) {
+            week = WeekOptions.defaults();
+        }
+        if (restDays == null) {
+            restDays = RestDayOptions.defaults();
+        }
+        if (shortcuts == null) {
+            shortcuts = ShortcutOptions.defaults();
         }
     }
 
@@ -223,6 +246,27 @@ public class CalendarSetting {
         this.colors = colors;
     }
 
+    public void changeWeek(WeekOptions week) {
+        if (week == null) {
+            throw new IllegalArgumentException("주 설정은 필수입니다");
+        }
+        this.week = week;
+    }
+
+    public void changeRestDays(RestDayOptions restDays) {
+        if (restDays == null) {
+            throw new IllegalArgumentException("쉬는 날 설정은 필수입니다");
+        }
+        this.restDays = restDays;
+    }
+
+    public void changeShortcuts(ShortcutOptions shortcuts) {
+        if (shortcuts == null) {
+            throw new IllegalArgumentException("단축키 설정은 필수입니다");
+        }
+        this.shortcuts = shortcuts;
+    }
+
     public Long getId() { return id; }
     public LayoutOptions getLayout() { return layout; }
     public DisplayOptions getDisplay() { return display; }
@@ -235,4 +279,7 @@ public class CalendarSetting {
     public TextStyle getCalendarFont() { return calendarFont; }
     public TextStyle getEntryFont() { return entryFont; }
     public ColorOptions getColors() { return colors; }
+    public WeekOptions getWeek() { return week; }
+    public RestDayOptions getRestDays() { return restDays; }
+    public ShortcutOptions getShortcuts() { return shortcuts; }
 }

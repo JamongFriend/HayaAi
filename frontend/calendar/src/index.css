@@ -1061,3 +1061,42 @@ button {
   color: #fff;
   background: var(--accent);
 }
+
+/* ---- 설정 창: 고급 ---- */
+.day-checks {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px 14px;
+  padding: 8px 0;
+  font-size: 0.85rem;
+  border-top: 1px solid var(--line);
+}
+
+.day-checks label {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.shortcut-controls {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.shortcut-keys {
+  min-width: 110px;
+  padding: 3px 8px;
+  font-size: 0.8rem;
+  border: 1px solid var(--line);
+  border-radius: 6px;
+}
+
+.shortcut-keys:hover {
+  background: var(--line);
+}
+
+.shortcut-keys.recording {
+  border-color: var(--accent);
+  color: var(--accent);
+}

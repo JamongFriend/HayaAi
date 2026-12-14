@@ -1,6 +1,9 @@
 // 날짜 계산 도우미. 외부 라이브러리 없이 브라우저 기본 Date 를 "로컬 시간" 기준으로만 쓴다.
 
-import type { CalendarStyle } from '../api/calendarApi'
+import type { CalendarSettings, CalendarStyle, DayOfWeek } from '../api/calendarApi'
+
+/** 요일 이름. 순서가 Date.getDay() 와 같다 (일요일 = 0) */
+export const DAYS_OF_WEEK: DayOfWeek[] = ['SUNDAY', 'MONDAY', 'TUESDAY', 'WEDNESDAY', 'THURSDAY', 'FRIDAY', 'SATURDAY']
 
 /** Date → 'yyyy-MM-dd' (서버 API 형식) */
 export function toIsoDate(d: Date): string {
@@ -23,7 +26,17 @@ export function startOfMonth(d: Date): Date {
   return new Date(d.getFullYear(), d.getMonth(), 1)
 }
 
-/** 한 줄(한 주) = 일~토 7칸. 그 달 블록에 속하지 않는 칸은 null (빈칸, 배경이 비친다) */
+/** 날짜가 든 줄(주)의 첫 날. 시작 요일은 설정 > 고급에서 고른다 */
+export function startOfWeek(d: Date, startDay: DayOfWeek): Date {
+  return addDays(d, -daysAfter(startDay, d.getDay()))
+}
+
+/** 시작 요일에서 며칠 뒤에 그 요일(0~6)이 오는지, 0~6 */
+function daysAfter(startDay: DayOfWeek, day: number): number {
+  return (day - DAYS_OF_WEEK.indexOf(startDay) + 7) % 7
+}
+
+/** 한 줄(한 주) = 시작 요일부터 7칸. 그 달 블록에 속하지 않는 칸은 null (빈칸, 배경이 비친다) */
 export type WeekRow = (Date | null)[]
 
 /**
@@ -45,54 +58,67 @@ export type WeekRow = (Date | null)[]
  * 같은 주라도 달이 다르면 다른 줄에 놓는다 → 1일 바로 위 칸은 항상 비어 있어서 "12월" 탭을 붙일 자리가 된다.
  * 줄 수는 달마다 다르다: 이번 달 4~6줄 (+ 변동 월이면 앞뒤 1줄씩).
  */
-export function monthRows(month: Date, style: CalendarStyle = 'ROLLING_MONTH', monthGap = true): WeekRow[] {
+export function monthRows(month: Date, style: CalendarStyle, monthGap: boolean, startDay: DayOfWeek): WeekRow[] {
   const first = startOfMonth(month)
   const last = new Date(first.getFullYear(), first.getMonth() + 1, 0)
   const prevLast = addDays(first, -1)
   const nextFirst = addDays(last, 1)
 
   if (style === 'FULL_MONTH') {
-    return weeksBetween(first, last)
+    return weeksBetween(first, last, startDay)
   }
   if (!monthGap) {
-    return weeksBetween(first, last).map((row) => weekOf(row.find((d) => d !== null)!, () => true))
+    return weeksBetween(first, last, startDay).map((row) => weekOf(row.find((d) => d !== null)!, startDay, () => true))
   }
   return [
-    weekOf(prevLast, (d) => d.getMonth() === prevLast.getMonth()),
-    ...weeksBetween(first, last),
-    weekOf(nextFirst, (d) => d.getMonth() === nextFirst.getMonth()),
+    weekOf(prevLast, startDay, (d) => d.getMonth() === prevLast.getMonth()),
+    ...weeksBetween(first, last, startDay),
+    weekOf(nextFirst, startDay, (d) => d.getMonth() === nextFirst.getMonth()),
   ]
 }
 
-/** 날짜가 든 주(일~토)에서 조건에 맞는 날만 남긴다 */
-function weekOf(day: Date, keep: (d: Date) => boolean): WeekRow {
-  const sunday = addDays(day, -day.getDay())
+/** 날짜가 든 주에서 조건에 맞는 날만 남긴다 */
+function weekOf(day: Date, startDay: DayOfWeek, keep: (d: Date) => boolean): WeekRow {
+  const start = startOfWeek(day, startDay)
   return Array.from({ length: 7 }, (_, i) => {
-    const d = addDays(sunday, i)
+    const d = addDays(start, i)
     return keep(d) ? d : null
   })
 }
 
 /** first ~ last 를 주 단위 줄로. 범위 밖 칸은 null */
-function weeksBetween(first: Date, last: Date): WeekRow[] {
+function weeksBetween(first: Date, last: Date, startDay: DayOfWeek): WeekRow[] {
   const rows: WeekRow[] = []
-  for (let sunday = addDays(first, -first.getDay()); sunday <= last; sunday = addDays(sunday, 7)) {
-    rows.push(weekOf(sunday, (d) => d >= first && d <= last))
+  for (let start = startOfWeek(first, startDay); start <= last; start = addDays(start, 7)) {
+    rows.push(weekOf(start, startDay, (d) => d >= first && d <= last))
   }
   return rows
 }
 
 /**
- * 줄(일~토)의 주 번호. ISO 8601 주 번호(월요일 시작, 그 해의 첫 목요일이 든 주가 1주)를 그 줄의 월요일로 계산한다.
- * 일요일 시작 달력과 월요일 시작 주 번호가 하루 어긋나지만, 줄 하나에 번호 하나가 붙어 보기 쉽다.
+ * 줄의 주 번호. ISO 8601 주 번호(월요일 시작, 그 해의 첫 목요일이 든 주가 1주)를 그 줄의 목요일로 계산한다.
+ * ISO 주는 목요일이 속한 해를 따르므로, 시작 요일이 무엇이든 줄 하나에 번호 하나가 정해진다.
+ *
+ * firstWeek(설정 > 고급 > 첫 번째 주)번째 주를 1주로 다시 센다. 그 전 주는 번호가 없다 (null).
  */
-export function weekNumber(row: WeekRow): number {
+export function weekNumber(row: WeekRow, { startDay, firstWeek }: CalendarSettings['week']): number | null {
   const any = row.find((d) => d !== null)!
-  const monday = addDays(any, 1 - any.getDay())
-  const thursday = addDays(monday, 3) // 이 목요일이 속한 해가 주의 해
+  const thursday = addDays(startOfWeek(any, startDay), daysAfter(startDay, 4)) // 이 목요일이 속한 해가 주의 해
   const jan1 = new Date(thursday.getFullYear(), 0, 1)
   const dayOfYear = Math.round((thursday.getTime() - jan1.getTime()) / 86_400_000)
-  return Math.floor(dayOfYear / 7) + 1
+  const week = Math.floor(dayOfYear / 7) + 1 - (firstWeek - 1)
+  return week >= 1 ? week : null
+}
+
+/** 설정 > 고급 > 쉬는 날에 든 요일(0~6)인지 */
+export function isRestDay(day: number, { show, days }: CalendarSettings['restDays']): boolean {
+  return show && days.includes(DAYS_OF_WEEK[day])
+}
+
+/** 쉬는 요일의 글자색 클래스: 토요일은 파랑, 나머지는 빨강. 쉬는 날이 아니면 없음 */
+export function restDayColor(day: number, restDays: CalendarSettings['restDays']): string {
+  if (!isRestDay(day, restDays)) return ''
+  return day === 6 ? 'saturday' : 'sunday'
 }
 
 export const WEEKDAYS = ['일', '월', '화', '수', '목', '금', '토']

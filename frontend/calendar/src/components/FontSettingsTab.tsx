@@ -11,7 +11,7 @@ type ColorKey = keyof CalendarSettings['colors']
 
 const COLORS: { key: ColorKey; label: string; hint?: string; target: ColorTarget }[] = [
   { key: 'calendarBackground', label: '캘린더 배경', hint: '비치는 정도는 캘린더 탭의 투명도로', target: 'background' },
-  { key: 'restDayBackground', label: '쉬는 날 배경', hint: '토·일요일과 공휴일 칸', target: 'background' },
+  { key: 'restDayBackground', label: '쉬는 날 배경', hint: '공휴일과 고급 탭에서 고른 요일의 칸', target: 'background' },
   { key: 'todayBorder', label: '오늘 테두리', target: 'background' },
   { key: 'headerButton', label: '머리글 버튼', hint: '오른쪽 위 이전 달 · 다음 달 · 옵션', target: 'background' },
   { key: 'holidayText', label: '공휴일 이름', target: 'text' },

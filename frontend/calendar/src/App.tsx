@@ -8,7 +8,8 @@ import { useCalendarEntries } from './hooks/useCalendarEntries'
 import { useCalendarSettings } from './hooks/useCalendarSettings'
 import { useDayInfo } from './hooks/useDayInfo'
 import { useToday } from './hooks/useToday'
-import { addDays, addMonths, formatFullDate, startOfMonth, toIsoDate, WEEKDAY_NAMES, weekNumber, type WeekRow } from './lib/dates'
+import { addDays, addMonths, DAYS_OF_WEEK, formatFullDate, restDayColor, startOfMonth, startOfWeek, toIsoDate, WEEKDAY_NAMES, weekNumber, type WeekRow } from './lib/dates'
+import { useShortcut } from './lib/shortcuts'
 import { playSound } from './lib/sounds'
 import { themeVars } from './lib/theme'
 
@@ -29,11 +30,12 @@ export default function App() {
   const [month, setMonth] = useState(() => startOfMonth(new Date()))
   const { settings, error: settingsError, save: saveSettings, saveSoon: saveSettingsSoon, reset: resetSettings } = useCalendarSettings()
   const { maxRows, pastWeeks } = settings.layout
-  const { display, cellStyle, cellDisplay, cellBehavior } = settings
+  const { display, cellStyle, cellDisplay, cellBehavior, week, restDays, shortcuts } = settings
   const { rows, byDate, backgrounds, loading, error, clearError, saveDay, setDone } = useCalendarEntries(
     month,
     settings.layout.style,
     display.monthGap,
+    week.startDay,
   )
   const dayInfo = useDayInfo(rows, {
     holidays: settings.holiday.show,
@@ -67,6 +69,11 @@ export default function App() {
   const [optionsOpen, setOptionsOpen] = useState(false)
   const [settingsOpen, setSettingsOpen] = useState(false)
 
+  // 설정 창이 열려 있으면 쉰다 (거기서 새 단축키를 누르는 중일 수 있다)
+  useShortcut({ ...shortcuts.toggleDone, enabled: shortcuts.toggleDone.enabled && !settingsOpen }, () =>
+    void saveSettings({ ...settings, cellDisplay: { ...cellDisplay, showDone: !cellDisplay.showDone } }),
+  )
+
   /*
    * 지나간 주 표시: 이번 달을 볼 때, 오늘이 있는 주보다 pastWeeks 주 앞의 줄이 맨 위에 오게 스크롤한다.
    * 다른 달이면 맨 위부터. 줄이 최대 행 이하라 스크롤할 게 없으면 브라우저가 0 으로 맞춘다.
@@ -78,13 +85,13 @@ export default function App() {
   useLayoutEffect(() => {
     const grid = gridRef.current
     if (!grid) return
-    const top = viewingOtherMonth ? 0 : firstRowFrom(rows, addDays(todayDate, -todayDate.getDay() - 7 * pastWeeks))
+    const top = viewingOtherMonth ? 0 : firstRowFrom(rows, addDays(startOfWeek(todayDate, week.startDay), -7 * pastWeeks))
     // 칸 높이 자동 맞춤이면 줄마다 높이가 다르다 → 계산하지 않고 그 줄 첫 칸의 실제 위치를 쓴다
     const cellsPerRow = grid.children.length / rows.length
     const first = grid.children[0] as HTMLElement
     const target = grid.children[top * cellsPerRow] as HTMLElement
     grid.scrollTop = target.offsetTop - first.offsetTop
-  }, [rows, todayDate, pastWeeks, maxRows, viewingOtherMonth, cellBehavior.autoHeight, heightsPending])
+  }, [rows, todayDate, week.startDay, pastWeeks, maxRows, viewingOtherMonth, cellBehavior.autoHeight, heightsPending])
 
   /*
    * 최대 행: 한 화면에 maxRows 줄이 들어가는 높이로 줄을 고정하고, 넘치는 줄은 스크롤.
@@ -175,9 +182,9 @@ export default function App() {
 
       <div className="weekdays">
         {display.weekNumbers && <div className="week-number-head" aria-hidden="true" />}
-        {WEEKDAY_NAMES.map((w, i) => (
-          <div key={w} className={`weekday${i === 0 ? ' sunday' : i === 6 ? ' saturday' : ''}`}>
-            {w}
+        {Array.from({ length: 7 }, (_, i) => (DAYS_OF_WEEK.indexOf(week.startDay) + i) % 7).map((day) => (
+          <div key={day} className={`weekday ${restDayColor(day, restDays)}`}>
+            {WEEKDAY_NAMES[day]}
           </div>
         ))}
       </div>
@@ -186,8 +193,8 @@ export default function App() {
       <div className={`month-grid${cellBehavior.autoHeight ? ' auto-height' : ''}`} ref={gridRef} style={gridStyle}>
         {rows.map((row, r) => [
           display.weekNumbers && (
-            <div key={`week-${r}`} className="week-number" title={`${weekNumber(row)}번째 주`}>
-              {weekNumber(row)}
+            <div key={`week-${r}`} className="week-number">
+              {weekNumber(row, week)}
             </div>
           ),
           ...row.map((date, c) => {
@@ -250,6 +257,7 @@ export default function App() {
           backgroundColor={backgrounds.get(editing.date) ?? null}
           anchor={editing.anchor}
           checkbox={cellDisplay.editorCheckbox}
+          saveShortcut={shortcuts.saveEdit}
           error={error}
           onSave={async (input) => {
             const ok = await saveDay(editing.date, input)

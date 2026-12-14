@@ -13,7 +13,14 @@ import io.github.JamongFriend.HayaAi.calendar.domain.setting.EntryMarker;
 import io.github.JamongFriend.HayaAi.calendar.domain.setting.HolidayOptions;
 import io.github.JamongFriend.HayaAi.calendar.domain.setting.LayoutOptions;
 import io.github.JamongFriend.HayaAi.calendar.domain.setting.LunarOptions;
+import io.github.JamongFriend.HayaAi.calendar.domain.setting.RestDayOptions;
+import io.github.JamongFriend.HayaAi.calendar.domain.setting.ShortcutOptions;
 import io.github.JamongFriend.HayaAi.calendar.domain.setting.TextStyle;
+import io.github.JamongFriend.HayaAi.calendar.domain.setting.WeekOptions;
+
+import java.time.DayOfWeek;
+import java.util.List;
+import java.util.Set;
 
 /**
  * 캘린더 설정 요청/응답 본문. 요청과 응답 모양이 같아서 하나로 쓴다 (GET 으로 받은 것을 고쳐서 PUT).
@@ -29,7 +36,10 @@ import io.github.JamongFriend.HayaAi.calendar.domain.setting.TextStyle;
  *       "calendarFont": { "family": "메이플스토리", "size": 13, "bold": true, "italic": false, "color": null },
  *       "entryFont":    { "family": null, "size": 13, "bold": false, "italic": false, "color": "#ffffff" },
  *       "colors":       { "calendarBackground": "#b3d1ff", "restDayBackground": null, "todayBorder": null,
- *                         "headerButton": null, "holidayText": null, "solarTermText": null } }
+ *                         "headerButton": null, "holidayText": null, "solarTermText": null },
+ *       "week":         { "startDay": "SUNDAY", "firstWeek": 1 },
+ *       "restDays":     { "show": true, "days": ["SATURDAY", "SUNDAY"] },
+ *       "shortcuts":    { "toggleDone": { "enabled": false, "keys": "Ctrl+Alt+F" }, "saveEdit": { "enabled": false, "keys": "Ctrl+Alt+E" } } }
  * 글꼴 이름(family)과 색은 null 이면 기본값.
  *
  * 도메인 record(LayoutOptions)를 그대로 내보내지 않고 DTO 를 둔 이유:
@@ -37,7 +47,8 @@ import io.github.JamongFriend.HayaAi.calendar.domain.setting.TextStyle;
  */
 public record CalendarSettingDto(Layout layout, Display display, Holiday holiday, Lunar lunar,
                                  CellStyle cellStyle, CellDisplay cellDisplay, CellBehavior cellBehavior, CellSound cellSound,
-                                 Text calendarFont, Text entryFont, Colors colors) {
+                                 Text calendarFont, Text entryFont, Colors colors,
+                                 Week week, RestDays restDays, Shortcuts shortcuts) {
 
     /** 캘린더 탭 > 스타일 */
     public record Layout(CalendarStyle style, int maxRows, int pastWeeks) {
@@ -84,6 +95,21 @@ public record CalendarSettingDto(Layout layout, Display display, Holiday holiday
                          String headerButton, String holidayText, String solarTermText) {
     }
 
+    /** 고급 탭 > 주 */
+    public record Week(DayOfWeek startDay, int firstWeek) {
+    }
+
+    /** 고급 탭 > 쉬는 날 */
+    public record RestDays(boolean show, List<DayOfWeek> days) {
+    }
+
+    /** 고급 탭 > 단축키 */
+    public record Shortcuts(Shortcut toggleDone, Shortcut saveEdit) {
+    }
+
+    public record Shortcut(boolean enabled, String keys) {
+    }
+
     public static CalendarSettingDto from(CalendarSetting setting) {
         LayoutOptions l = setting.getLayout();
         DisplayOptions d = setting.getDisplay();
@@ -91,6 +117,7 @@ public record CalendarSettingDto(Layout layout, Display display, Holiday holiday
         CellDisplayOptions cd = setting.getCellDisplay();
         CellBehaviorOptions cb = setting.getCellBehavior();
         ColorOptions c = setting.getColors();
+        ShortcutOptions s = setting.getShortcuts();
         return new CalendarSettingDto(
                 new Layout(l.style(), l.maxRows(), l.pastWeeks()),
                 new Display(d.monthGap(), d.weekNumbers(), d.shadow(), d.glass(), d.transparency()),
@@ -103,14 +130,18 @@ public record CalendarSettingDto(Layout layout, Display display, Holiday holiday
                 Text.from(setting.getCalendarFont()),
                 Text.from(setting.getEntryFont()),
                 new Colors(c.calendarBackground(), c.restDayBackground(), c.todayBorder(),
-                        c.headerButton(), c.holidayText(), c.solarTermText()));
+                        c.headerButton(), c.holidayText(), c.solarTermText()),
+                new Week(setting.getWeek().startDay(), setting.getWeek().firstWeek()),
+                new RestDays(setting.getRestDays().show(), setting.getRestDays().days().stream().sorted().toList()),
+                new Shortcuts(new Shortcut(s.toggleDoneEnabled(), s.toggleDoneKeys()), new Shortcut(s.saveEditEnabled(), s.saveEditKeys())));
     }
 
     /** 저장할 설정으로 바꾼다. 묶음이 빠졌거나 값이 규칙에 어긋나면 여기서 예외 → 400 */
     public CalendarSetting toSetting() {
         return new CalendarSetting(toLayoutOptions(), toDisplayOptions(), toHolidayOptions(), toLunarOptions(),
                 toCellStyleOptions(), toCellDisplayOptions(), toCellBehaviorOptions(), toCellSoundOptions(),
-                toTextStyle("calendarFont", calendarFont), toTextStyle("entryFont", entryFont), toColorOptions());
+                toTextStyle("calendarFont", calendarFont), toTextStyle("entryFont", entryFont), toColorOptions(),
+                toWeekOptions(), toRestDayOptions(), toShortcutOptions());
     }
 
     /** 검증은 도메인(LayoutOptions 생성자)이 한다 */
@@ -183,5 +214,27 @@ public record CalendarSettingDto(Layout layout, Display display, Holiday holiday
         }
         return new ColorOptions(colors.calendarBackground(), colors.restDayBackground(), colors.todayBorder(),
                 colors.headerButton(), colors.holidayText(), colors.solarTermText());
+    }
+
+    private WeekOptions toWeekOptions() {
+        if (week == null) {
+            throw new IllegalArgumentException("week 는 필수입니다");
+        }
+        return new WeekOptions(week.startDay(), week.firstWeek());
+    }
+
+    private RestDayOptions toRestDayOptions() {
+        if (restDays == null || restDays.days() == null || restDays.days().contains(null)) {
+            throw new IllegalArgumentException("restDays 와 쉬는 요일 목록은 필수입니다 (없으면 빈 목록)");
+        }
+        return new RestDayOptions(restDays.show(), Set.copyOf(restDays.days()));   // 같은 요일이 두 번 와도 하나로
+    }
+
+    private ShortcutOptions toShortcutOptions() {
+        if (shortcuts == null || shortcuts.toggleDone() == null || shortcuts.saveEdit() == null) {
+            throw new IllegalArgumentException("shortcuts 는 필수입니다");
+        }
+        return new ShortcutOptions(shortcuts.toggleDone().enabled(), shortcuts.toggleDone().keys(),
+                shortcuts.saveEdit().enabled(), shortcuts.saveEdit().keys());
     }
 }

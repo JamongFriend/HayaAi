@@ -1,6 +1,7 @@
 import { useLayoutEffect, useRef, useState, type ClipboardEvent, type KeyboardEvent, type MouseEvent, type ReactNode } from 'react'
-import type { CalendarEntry, DayInput } from '../api/calendarApi'
+import type { CalendarEntry, DayInput, Shortcut } from '../api/calendarApi'
 import { formatKoreanDate } from '../lib/dates'
+import { useShortcut } from '../lib/shortcuts'
 import { ColorPicker } from './ColorPicker'
 import { AlarmIcon, ColorIcon, CountdownIcon, DoneIcon, HistoryIcon, RepeatIcon } from './icons'
 
@@ -58,6 +59,7 @@ interface Props {
   entries: CalendarEntry[] // 팝업을 연 순간의 그날 목록
   backgroundColor: string | null // 팝업을 연 순간의 날짜 칸 배경색
   anchor: DOMRect // 더블클릭한 날짜 칸의 화면 위치
+  saveShortcut: Shortcut // 저장하고 닫기 (설정 > 고급 > 단축키)
   checkbox: boolean // 줄마다 완료 체크박스를 보일지 (설정 > 셀 > 표시)
   error: string | null
   onSave: (input: DayInput) => Promise<boolean>
@@ -77,7 +79,7 @@ interface Props {
  * 텍스트 상자(textarea) 하나가 아니라 줄마다 입력칸을 둔 이유:
  * 줄마다 완료(취소선)·색상을 다르게 보여 주고, 줄과 서버 항목 id 를 1:1 로 이어 두기 위해서다.
  */
-export function DayEditor({ date, entries, backgroundColor, anchor, checkbox, error, onSave, onClose }: Props) {
+export function DayEditor({ date, entries, backgroundColor, anchor, checkbox, saveShortcut, error, onSave, onClose }: Props) {
   const [lines, setLines] = useState<Line[]>(() => toLines(entries))
   const [background, setBackground] = useState(backgroundColor)
   const [initialRequest] = useState(() => JSON.stringify(toRequest(backgroundColor, toLines(entries))))
@@ -250,6 +252,8 @@ export function DayEditor({ date, entries, backgroundColor, anchor, checkbox, er
     setSaving(false)
     if (ok) onClose() // 실패하면 열어 둔다 (쓴 내용 보존, 오류는 팝업 안에 표시)
   }
+
+  useShortcut(saveShortcut, () => void saveAndClose())
 
   /** 줄 아래 빈 곳을 누르면 마지막 줄 끝으로 커서를 보낸다 (메모장처럼) */
   function focusLastLine(e: MouseEvent) {

@@ -24,6 +24,9 @@ class CalendarSettingTest {
         assertEquals(TextStyle.calendarDefaults(), old.getCalendarFont());
         assertEquals(TextStyle.entryDefaults(), old.getEntryFont());
         assertEquals(ColorOptions.defaults(), old.getColors());
+        assertEquals(WeekOptions.defaults(), old.getWeek());
+        assertEquals(RestDayOptions.defaults(), old.getRestDays());
+        assertEquals(ShortcutOptions.defaults(), old.getShortcuts());
     }
 
     @Test

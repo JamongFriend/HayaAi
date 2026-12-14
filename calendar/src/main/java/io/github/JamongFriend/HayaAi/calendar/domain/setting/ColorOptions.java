@@ -10,7 +10,7 @@ import jakarta.persistence.Embeddable;
  * 기본색 값을 저장하지 않고 null 로 두는 이유: 기본색은 밝은/어두운 테마에 따라 다르고 화면(CSS)이 정한다.
  *
  * @param calendarBackground 날짜 칸 배경. 비치는 정도는 DisplayOptions.transparency 를 따른다
- * @param restDayBackground  쉬는 날(토·일·공휴일) 칸 배경
+ * @param restDayBackground  쉬는 요일(RestDayOptions)과 공휴일 칸 배경
  * @param todayBorder        오늘 칸 테두리
  * @param headerButton       머리글 오른쪽 버튼
  * @param holidayText        공휴일 이름

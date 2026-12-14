@@ -1,5 +1,6 @@
 import { useEffect, useState, type ReactNode } from 'react'
 import type { CalendarSettings } from '../api/calendarApi'
+import { AdvancedSettingsTab } from './AdvancedSettingsTab'
 import { CellSettingsTab } from './CellSettingsTab'
 import { FontSettingsTab } from './FontSettingsTab'
 import { AdvancedIcon, CellIcon, FontIcon, LayoutIcon } from './icons'
@@ -13,7 +14,7 @@ import { NumberRow, Section, SettingRow, StyleChoice, ToggleRow } from './settin
  *   - 캘린더 > 스타일 → layout, 디스플레이 효과 → display, 휴일 표시 → holiday, 음력 및 절기 표시 → lunar
  *   - 셀 → cellStyle, cellDisplay, cellBehavior, cellSound (CellSettingsTab)
  *   - 글꼴 및 색상 → calendarFont, entryFont, colors (FontSettingsTab)
- *   - 고급 탭 → 항목이 정해지는 대로 추가
+ *   - 고급 → week, restDays, shortcuts (AdvancedSettingsTab)
  *
  * 저장 버튼이 없다: 고르는 즉시 화면에 반영하고 서버에 저장한다 (useCalendarSettings).
  * 닫기: ✕ 버튼, Esc, 창 바깥 클릭
@@ -99,9 +100,7 @@ export function SettingsDialog({ settings, error, onChange, onChangeSoon, onRese
             ) : tabId === 'font' ? (
               <FontSettingsTab settings={settings} onChange={onChange} onChangeSoon={onChangeSoon} />
             ) : (
-              <Section title="준비 중">
-                <p className="settings-empty">이 탭의 항목은 아직 정해지지 않았어요.</p>
-              </Section>
+              <AdvancedSettingsTab settings={settings} onChange={onChange} />
             )}
           </section>
         </div>

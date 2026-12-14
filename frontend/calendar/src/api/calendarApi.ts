@@ -65,6 +65,15 @@ export interface InstalledFont {
   korean: boolean // 한글을 그릴 수 있는지
 }
 
+/** 요일 (java.time.DayOfWeek 이름) */
+export type DayOfWeek = 'SUNDAY' | 'MONDAY' | 'TUESDAY' | 'WEDNESDAY' | 'THURSDAY' | 'FRIDAY' | 'SATURDAY'
+
+/** 단축키. 꺼도 정해 둔 키는 남는다 */
+export interface Shortcut {
+  enabled: boolean
+  keys: string // 'Ctrl+Alt+F'
+}
+
 /** 캘린더 설정 (CalendarSettingDto). 설정 창의 묶음 하나 = 필드 하나 */
 export interface CalendarSettings {
   layout: {
@@ -111,11 +120,23 @@ export interface CalendarSettings {
   colors: {
     // 모두 '#rrggbb', 기본색이면 null
     calendarBackground: string | null
-    restDayBackground: string | null // 토·일·공휴일 칸
+    restDayBackground: string | null // 쉬는 요일(restDays)과 공휴일 칸
     todayBorder: string | null
     headerButton: string | null
     holidayText: string | null
     solarTermText: string | null
+  }
+  week: {
+    startDay: DayOfWeek // 달력 한 줄의 첫 요일
+    firstWeek: number // 그 해의 몇 번째 주를 1주로 셀지, 1~53
+  }
+  restDays: {
+    show: boolean // 쉬는 요일을 색으로 구분할지
+    days: DayOfWeek[]
+  }
+  shortcuts: {
+    toggleDone: Shortcut // 완료한 항목 보이기/숨기기
+    saveEdit: Shortcut // 편집 창 저장하고 닫기
   }
 }
 
