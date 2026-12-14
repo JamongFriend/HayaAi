@@ -49,3 +49,15 @@ if (!project.hasProperty('skipWeb')) {
 		}
 	}
 }
+
+// ---- 데스크톱 창 ----
+// gradlew :app-calendar:desktopRun → 서버 jar 를 빌드한 뒤 Tauri 창(desktop/calendar)을 실행한다. Rust 가 필요하다.
+tasks.register('desktopRun', Exec) {
+	group = 'application'
+	description = '캘린더를 데스크톱 창으로 실행'
+	dependsOn tasks.named('bootJar')
+	workingDir rootProject.file('desktop/calendar')
+	// PATH 가 아직 갱신되지 않은 터미널에서도 되게 설치 위치를 직접 쓴다
+	def cargo = new File(System.getProperty('user.home'), '.cargo/bin/cargo.exe')
+	commandLine(cargo.exists() ? cargo.path : 'cargo', 'run')
+}

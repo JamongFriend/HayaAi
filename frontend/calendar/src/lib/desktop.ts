@@ -1,0 +1,26 @@
+import { invoke, isTauri } from '@tauri-apps/api/core'
+import { getCurrentWindow } from '@tauri-apps/api/window'
+
+/**
+ * 데스크톱 창(desktop/calendar, Tauri)에 부탁하는 일. 브라우저로 열었을 때는 쓸 수 없으므로 isDesktop 으로 먼저 확인한다.
+ * 일정·설정은 여기를 거치지 않는다 (늘 api/calendarApi.ts → Spring Boot).
+ */
+export const isDesktop = isTauri()
+
+/** 창 가장자리·모서리 방향 */
+export type ResizeDirection = 'North' | 'South' | 'East' | 'West' | 'NorthEast' | 'NorthWest' | 'SouthEast' | 'SouthWest'
+
+export const desktop = {
+  /** 위치·크기 바꾸기 시작/끝. 끝낼 때 위치가 저장된다 */
+  setAdjusting: (adjusting: boolean) => invoke<void>('set_adjusting', { adjusting }),
+
+  /** 숨기기. 트레이 아이콘을 누르면 다시 보인다 */
+  hide: () => invoke<void>('hide_window'),
+
+  /** 캘린더와 서버를 끝낸다 */
+  quit: () => invoke<void>('quit'),
+
+  /** 마우스를 누른 채로 부르면, 뗄 때까지 창이 마우스를 따라온다 (Windows 가 처리) */
+  startMoving: () => getCurrentWindow().startDragging(),
+  startResizing: (direction: ResizeDirection) => getCurrentWindow().startResizeDragging(direction),
+}

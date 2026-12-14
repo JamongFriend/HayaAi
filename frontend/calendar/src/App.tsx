@@ -5,6 +5,7 @@ import { NextIcon, OptionsIcon, PrevIcon } from './components/icons'
 import { OptionsMenu } from './components/OptionsMenu'
 import { RecurrenceListDialog } from './components/RecurrenceListDialog'
 import { SettingsDialog } from './components/SettingsDialog'
+import { WindowAdjuster } from './components/WindowAdjuster'
 import { useCalendarEntries } from './hooks/useCalendarEntries'
 import { useCalendarSettings } from './hooks/useCalendarSettings'
 import { useDayInfo } from './hooks/useDayInfo'
@@ -69,6 +70,7 @@ export default function App() {
   const [editing, setEditing] = useState<Editing | null>(null)
   const [optionsOpen, setOptionsOpen] = useState(false)
   const [settingsOpen, setSettingsOpen] = useState(false)
+  const [adjustingWindow, setAdjustingWindow] = useState(false) // 창 위치·크기를 바꾸는 중 (데스크톱 창)
   const [recurrencesOpen, setRecurrencesOpen] = useState(false)
 
   // 설정 창이 열려 있으면 쉰다 (거기서 새 단축키를 누르는 중일 수 있다)
@@ -167,6 +169,7 @@ export default function App() {
             <OptionsMenu
               month={month}
               onJump={setMonth}
+              onAdjustWindow={() => setAdjustingWindow(true)}
               onOpenRecurrences={() => setRecurrencesOpen(true)}
               onOpenSettings={() => setSettingsOpen(true)}
               onClose={() => setOptionsOpen(false)}
@@ -251,6 +254,8 @@ export default function App() {
           onClose={() => setSettingsOpen(false)}
         />
       )}
+
+      {adjustingWindow && <WindowAdjuster onClose={() => setAdjustingWindow(false)} />}
 
       {recurrencesOpen && (
         <RecurrenceListDialog onEntriesChanged={() => void reload()} onClose={() => setRecurrencesOpen(false)} />

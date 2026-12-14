@@ -1261,3 +1261,66 @@ button {
   padding: 3px 12px;
   font-size: 0.8rem;
 }
+
+/* ---- 데스크톱 창 (desktop/calendar, Tauri). main.tsx 가 html 에 desktop 클래스를 붙인다 ---- */
+.desktop {
+  background: transparent;
+  overflow: hidden;
+  scrollbar-color: rgba(128, 128, 128, 0.7) transparent; /* 막대가 움직이는 길의 흰 바탕을 없앤다 */
+}
+
+/* 머리글과 안내 글은 바탕이 없으면 바탕화면 사진 위에서 안 읽힌다 → 칸과 같은 반투명 타일로 */
+.desktop .calendar-header {
+  padding: 4px 8px;
+  border-radius: 6px;
+  background: var(--panel);
+}
+
+.desktop .hint {
+  display: none;
+}
+
+.desktop .week-number {
+  text-shadow: 0 0 3px var(--panel-color), 0 0 3px var(--panel-color);
+}
+
+/* 창 위치·크기 바꾸기 */
+.window-adjuster {
+  position: fixed;
+  inset: 0;
+  z-index: 50;
+  display: grid;
+  place-items: center;
+  border: 3px dashed var(--accent);
+  background: rgba(59, 130, 246, 0.18);
+  cursor: move;
+}
+
+.window-adjuster-card {
+  padding: 16px 24px;
+  border-radius: 12px;
+  text-align: center;
+  font-size: 0.9rem;
+  color: var(--text);
+  background: var(--editor-bg);
+  box-shadow: 0 12px 40px rgba(0, 0, 0, 0.25);
+}
+
+.window-adjuster-card p {
+  margin: 0 0 12px;
+  line-height: 1.6;
+}
+
+.window-edge {
+  position: absolute;
+}
+
+.window-edge:is(.North, .South) { left: 0; right: 0; height: 12px; cursor: ns-resize; }
+.window-edge:is(.East, .West) { top: 0; bottom: 0; width: 12px; cursor: ew-resize; }
+.window-edge:is(.NorthEast, .NorthWest, .SouthEast, .SouthWest) { width: 20px; height: 20px; }
+.window-edge:is(.North, .NorthEast, .NorthWest) { top: 0; }
+.window-edge:is(.South, .SouthEast, .SouthWest) { bottom: 0; }
+.window-edge:is(.East, .NorthEast, .SouthEast) { right: 0; }
+.window-edge:is(.West, .NorthWest, .SouthWest) { left: 0; }
+.window-edge:is(.NorthWest, .SouthEast) { cursor: nwse-resize; }
+.window-edge:is(.NorthEast, .SouthWest) { cursor: nesw-resize; }

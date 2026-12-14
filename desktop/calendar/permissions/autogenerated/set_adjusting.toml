@@ -1,0 +1,11 @@
+# Automatically generated - DO NOT EDIT!
+
+[[permission]]
+identifier = "allow-set-adjusting"
+description = "Enables the set_adjusting command without any pre-configured scope."
+commands.allow = ["set_adjusting"]
+
+[[permission]]
+identifier = "deny-set-adjusting"
+description = "Denies the set_adjusting command without any pre-configured scope."
+commands.deny = ["set_adjusting"]

@@ -1,0 +1,3 @@
+# Rust 빌드 결과, Tauri 가 만드는 스키마
+/target/
+/gen/

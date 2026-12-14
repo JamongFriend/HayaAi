@@ -1,0 +1,36 @@
+<!doctype html>
+<html lang="ko">
+  <head>
+    <meta charset="UTF-8" />
+    <title>캘린더</title>
+    <!-- 서버가 켜지는 몇 초 동안만 보이는 화면. 준비되면 main.rs 가 캘린더 주소로 바꾼다. 창이 투명해서 글자 뒤에만 바탕을 둔다 -->
+    <style>
+      body {
+        display: grid;
+        place-items: center;
+        height: 100vh;
+        margin: 0;
+        font-family: system-ui, 'Malgun Gothic', sans-serif;
+        color: #1f2933;
+      }
+      p {
+        max-width: 480px;
+        padding: 16px 24px;
+        border-radius: 10px;
+        background: rgba(255, 255, 255, 0.85);
+        line-height: 1.6;
+        text-align: center;
+        white-space: pre-line;
+      }
+    </style>
+  </head>
+  <body>
+    <p id="message" role="status">캘린더를 켜는 중…</p>
+    <script>
+      // main.rs 가 서버를 켜지 못했을 때 부른다
+      function showError(message) {
+        document.getElementById('message').textContent = message
+      }
+    </script>
+  </body>
+</html>

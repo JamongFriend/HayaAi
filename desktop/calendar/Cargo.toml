@@ -1,0 +1,15 @@
+[package]
+name = "haya-calendar"
+version = "0.1.0"
+description = "HayaAi 캘린더 데스크톱 창"
+edition = "2021"
+
+[build-dependencies]
+tauri-build = { version = "2", features = [] }
+
+[dependencies]
+tauri = { version = "2", features = ["tray-icon"] }
+tauri-plugin-single-instance = "2"
+tauri-plugin-window-state = "2"
+# Tauri 에 없는 Windows 기능 하나(맨 앞 창 확인)에만 쓴다. tauri 가 쓰는 것과 같은 버전이어야 HWND 타입이 맞는다
+windows = { version = "0.62", features = ["Win32_Foundation", "Win32_UI_WindowsAndMessaging"] }
