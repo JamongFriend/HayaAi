@@ -1,5 +1,7 @@
 package io.github.JamongFriend.HayaAi.calendar.domain;
 
+import jakarta.persistence.AttributeOverride;
+import jakarta.persistence.Column;
 import jakarta.persistence.Embedded;
 import jakarta.persistence.Entity;
 import jakarta.persistence.Id;
@@ -14,7 +16,8 @@ import jakarta.persistence.PostLoad;
  *   - holiday : 캘린더 탭 > 휴일 표시 (HolidayOptions)
  *   - lunar   : 캘린더 탭 > 음력 및 절기 표시 (LunarOptions)
  *   - cellStyle, cellDisplay, cellBehavior, cellSound : 셀 탭 > 스타일, 표시, 동작, 소리 (Cell...Options)
- *   - 예정    : 글꼴 및 색상 탭, 고급 탭
+ *   - calendarFont, entryFont, colors : 글꼴 및 색상 탭 (TextStyle 두 벌, ColorOptions)
+ *   - 예정    : 고급 탭
  * → 화면의 묶음과 저장 구조가 같은 모양이라 항목을 추가할 때 어디에 넣을지 분명하다.
  *
  * 기본값은 defaults() 한 곳에만 있다. DB 에 행이 없으면(처음 실행, 초기화 후) 기본값을 쓴다.
@@ -55,13 +58,33 @@ public class CalendarSetting {
     @Embedded
     private CellSoundOptions cellSound;
 
+    @Embedded
+    @AttributeOverride(name = "family", column = @Column(name = "calendar_font_family", length = TextStyle.MAX_FAMILY_LENGTH))
+    @AttributeOverride(name = "size", column = @Column(name = "calendar_font_size"))
+    @AttributeOverride(name = "bold", column = @Column(name = "calendar_font_bold"))
+    @AttributeOverride(name = "italic", column = @Column(name = "calendar_font_italic"))
+    @AttributeOverride(name = "color", column = @Column(name = "calendar_font_color", length = 7))
+    private TextStyle calendarFont;
+
+    @Embedded
+    @AttributeOverride(name = "family", column = @Column(name = "entry_font_family", length = TextStyle.MAX_FAMILY_LENGTH))
+    @AttributeOverride(name = "size", column = @Column(name = "entry_font_size"))
+    @AttributeOverride(name = "bold", column = @Column(name = "entry_font_bold"))
+    @AttributeOverride(name = "italic", column = @Column(name = "entry_font_italic"))
+    @AttributeOverride(name = "color", column = @Column(name = "entry_font_color", length = 7))
+    private TextStyle entryFont;
+
+    @Embedded
+    private ColorOptions colors;
+
     protected CalendarSetting() {
     }
 
     /** 모든 묶음을 갖춘 설정. 화면이 보낸 설정 전체를 저장할 때와 기본값을 만들 때 쓴다 */
     public CalendarSetting(LayoutOptions layout, DisplayOptions display, HolidayOptions holiday, LunarOptions lunar,
                            CellStyleOptions cellStyle, CellDisplayOptions cellDisplay,
-                           CellBehaviorOptions cellBehavior, CellSoundOptions cellSound) {
+                           CellBehaviorOptions cellBehavior, CellSoundOptions cellSound,
+                           TextStyle calendarFont, TextStyle entryFont, ColorOptions colors) {
         this.id = SINGLETON_ID;
         changeLayout(layout);
         changeDisplay(display);
@@ -71,11 +94,15 @@ public class CalendarSetting {
         changeCellDisplay(cellDisplay);
         changeCellBehavior(cellBehavior);
         changeCellSound(cellSound);
+        changeCalendarFont(calendarFont);
+        changeEntryFont(entryFont);
+        changeColors(colors);
     }
 
     public static CalendarSetting defaults() {
         return new CalendarSetting(LayoutOptions.defaults(), DisplayOptions.defaults(), HolidayOptions.defaults(), LunarOptions.defaults(),
-                CellStyleOptions.defaults(), CellDisplayOptions.defaults(), CellBehaviorOptions.defaults(), CellSoundOptions.defaults());
+                CellStyleOptions.defaults(), CellDisplayOptions.defaults(), CellBehaviorOptions.defaults(), CellSoundOptions.defaults(),
+                TextStyle.calendarDefaults(), TextStyle.entryDefaults(), ColorOptions.defaults());
     }
 
     /**
@@ -107,6 +134,15 @@ public class CalendarSetting {
         }
         if (cellSound == null) {
             cellSound = CellSoundOptions.defaults();
+        }
+        if (calendarFont == null) {
+            calendarFont = TextStyle.calendarDefaults();
+        }
+        if (entryFont == null) {
+            entryFont = TextStyle.entryDefaults();
+        }
+        if (colors == null) {
+            colors = ColorOptions.defaults();
         }
     }
 
@@ -166,6 +202,27 @@ public class CalendarSetting {
         this.cellSound = cellSound;
     }
 
+    public void changeCalendarFont(TextStyle calendarFont) {
+        if (calendarFont == null) {
+            throw new IllegalArgumentException("캘린더 글꼴 설정은 필수입니다");
+        }
+        this.calendarFont = calendarFont;
+    }
+
+    public void changeEntryFont(TextStyle entryFont) {
+        if (entryFont == null) {
+            throw new IllegalArgumentException("항목 글꼴 설정은 필수입니다");
+        }
+        this.entryFont = entryFont;
+    }
+
+    public void changeColors(ColorOptions colors) {
+        if (colors == null) {
+            throw new IllegalArgumentException("기타 색상 설정은 필수입니다");
+        }
+        this.colors = colors;
+    }
+
     public Long getId() { return id; }
     public LayoutOptions getLayout() { return layout; }
     public DisplayOptions getDisplay() { return display; }
@@ -175,4 +232,7 @@ public class CalendarSetting {
     public CellDisplayOptions getCellDisplay() { return cellDisplay; }
     public CellBehaviorOptions getCellBehavior() { return cellBehavior; }
     public CellSoundOptions getCellSound() { return cellSound; }
+    public TextStyle getCalendarFont() { return calendarFont; }
+    public TextStyle getEntryFont() { return entryFont; }
+    public ColorOptions getColors() { return colors; }
 }

@@ -86,8 +86,8 @@ app-hayaai/src/main/resources/application.yml             실행 설정 (DB, LLM
 ### calendar 모듈
 ```
 calendar/src/main/java/io/github/JamongFriend/HayaAi/calendar
-├─ presentation/CalendarEntryController     REST API (아래 표)
-├─ presentation/CalendarApiExceptionHandler 오류 응답을 RFC 9457 Problem Details 로 통일
+├─ presentation/controller/                 REST API (아래 표)
+├─ presentation/controller/CalendarApiExceptionHandler 오류 응답을 RFC 9457 Problem Details 로 통일
 ├─ presentation/dto/                        요청·응답 DTO (엔티티를 API로 직접 노출하지 않음)
 ├─ application/CalendarEntryService.java    조회(날짜·기간·미완료), 추가, 완료/취소, 수정, 삭제
 ├─ domain/CalendarEntry.java                캘린더 항목 엔티티 (date 필수, time 선택, content, done)

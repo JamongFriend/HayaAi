@@ -21,6 +21,9 @@ class CalendarSettingTest {
         assertEquals(CellDisplayOptions.defaults(), old.getCellDisplay());
         assertEquals(CellBehaviorOptions.defaults(), old.getCellBehavior());
         assertEquals(CellSoundOptions.defaults(), old.getCellSound());
+        assertEquals(TextStyle.calendarDefaults(), old.getCalendarFont());
+        assertEquals(TextStyle.entryDefaults(), old.getEntryFont());
+        assertEquals(ColorOptions.defaults(), old.getColors());
     }
 
     @Test

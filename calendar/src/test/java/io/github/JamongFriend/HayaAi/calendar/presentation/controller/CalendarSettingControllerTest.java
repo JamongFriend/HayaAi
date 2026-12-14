@@ -1,9 +1,11 @@
-package io.github.JamongFriend.HayaAi.calendar.presentation;
+package io.github.JamongFriend.HayaAi.calendar.presentation.controller;
 
 import io.github.JamongFriend.HayaAi.calendar.application.CalendarSettingService;
 import io.github.JamongFriend.HayaAi.calendar.domain.CalendarSetting;
 import io.github.JamongFriend.HayaAi.calendar.domain.CellBehaviorOptions;
 import io.github.JamongFriend.HayaAi.calendar.domain.CellDisplayOptions;
+import io.github.JamongFriend.HayaAi.calendar.domain.ColorOptions;
+import io.github.JamongFriend.HayaAi.calendar.domain.TextStyle;
 import org.junit.jupiter.api.Test;
 import org.mockito.ArgumentCaptor;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -63,7 +65,11 @@ class CalendarSettingControllerTest {
                                   "cellStyle": { "marker": "DOT", "cellGap": 4, "lineGap": 3 },
                                   "cellDisplay": { "editorCheckbox": false, "cellCheckbox": true, "singleLine": true, "showDone": false, "doneIcon": false },
                                   "cellBehavior": { "doneToBottom": true, "sortByTime": true, "autoHeight": true },
-                                  "cellSound": { "editSaved": "TICK" } }
+                                  "cellSound": { "editSaved": "TICK" },
+                                  "calendarFont": { "family": "메이플스토리", "size": 15, "bold": true, "italic": false, "color": "#000080" },
+                                  "entryFont": { "family": null, "size": 12, "bold": false, "italic": true, "color": "#FFFFFF" },
+                                  "colors": { "calendarBackground": "#111111", "restDayBackground": "#222222", "todayBorder": "#333333",
+                                              "headerButton": "#444444", "holidayText": "#555555", "solarTermText": null } }
                                 """))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.layout.style").value("FULL_MONTH"))
@@ -73,13 +79,20 @@ class CalendarSettingControllerTest {
                 .andExpect(jsonPath("$.cellStyle.marker").value("DOT"))
                 .andExpect(jsonPath("$.cellStyle.cellGap").value(4))
                 .andExpect(jsonPath("$.cellStyle.lineGap").value(3))
-                .andExpect(jsonPath("$.cellSound.editSaved").value("TICK"));
+                .andExpect(jsonPath("$.cellSound.editSaved").value("TICK"))
+                .andExpect(jsonPath("$.calendarFont.family").value("메이플스토리"))
+                .andExpect(jsonPath("$.entryFont.color").value("#ffffff"))
+                .andExpect(jsonPath("$.colors.restDayBackground").value("#222222"))
+                .andExpect(jsonPath("$.colors.holidayText").value("#555555"));
 
         // boolean 이 여러 개라 순서가 뒤바뀌지 않았는지 서비스가 받은 값으로 확인한다
         ArgumentCaptor<CalendarSetting> captor = ArgumentCaptor.forClass(CalendarSetting.class);
         verify(service).update(captor.capture());
         assertEquals(new CellDisplayOptions(false, true, true, false, false), captor.getValue().getCellDisplay());
         assertEquals(new CellBehaviorOptions(true, true, true), captor.getValue().getCellBehavior());
+        assertEquals(new TextStyle("메이플스토리", 15, true, false, "#000080"), captor.getValue().getCalendarFont());
+        assertEquals(new TextStyle(null, 12, false, true, "#ffffff"), captor.getValue().getEntryFont());
+        assertEquals(new ColorOptions("#111111", "#222222", "#333333", "#444444", "#555555", null), captor.getValue().getColors());
     }
 
     @Test
@@ -94,7 +107,11 @@ class CalendarSettingControllerTest {
                                   "cellStyle": { "marker": "DOT", "cellGap": 4, "lineGap": 3 },
                                   "cellDisplay": { "editorCheckbox": false, "cellCheckbox": true, "singleLine": true, "showDone": false, "doneIcon": false },
                                   "cellBehavior": { "doneToBottom": true, "sortByTime": true, "autoHeight": true },
-                                  "cellSound": { "editSaved": "TICK" } }
+                                  "cellSound": { "editSaved": "TICK" },
+                                  "calendarFont": { "family": "메이플스토리", "size": 15, "bold": true, "italic": false, "color": "#000080" },
+                                  "entryFont": { "family": null, "size": 12, "bold": false, "italic": true, "color": "#FFFFFF" },
+                                  "colors": { "calendarBackground": "#111111", "restDayBackground": "#222222", "todayBorder": "#333333",
+                                              "headerButton": "#444444", "holidayText": "#555555", "solarTermText": null } }
                                 """))
                 .andExpect(status().isBadRequest())
                 .andExpect(jsonPath("$.detail").value("지나간 주 표시(3)는 최대 행(3)보다 작아야 합니다"));
@@ -113,7 +130,11 @@ class CalendarSettingControllerTest {
                                   "cellStyle": { "marker": "DOT", "cellGap": 4, "lineGap": 3 },
                                   "cellDisplay": { "editorCheckbox": false, "cellCheckbox": true, "singleLine": true, "showDone": false, "doneIcon": false },
                                   "cellBehavior": { "doneToBottom": true, "sortByTime": true, "autoHeight": true },
-                                  "cellSound": { "editSaved": "TICK" } }
+                                  "cellSound": { "editSaved": "TICK" },
+                                  "calendarFont": { "family": "메이플스토리", "size": 15, "bold": true, "italic": false, "color": "#000080" },
+                                  "entryFont": { "family": null, "size": 12, "bold": false, "italic": true, "color": "#FFFFFF" },
+                                  "colors": { "calendarBackground": "#111111", "restDayBackground": "#222222", "todayBorder": "#333333",
+                                              "headerButton": "#444444", "holidayText": "#555555", "solarTermText": null } }
                                 """))
                 .andExpect(status().isBadRequest());
     }
@@ -130,7 +151,11 @@ class CalendarSettingControllerTest {
                                   "cellStyle": { "marker": "DOT", "cellGap": 4, "lineGap": 3 },
                                   "cellDisplay": { "editorCheckbox": false, "cellCheckbox": true, "singleLine": true, "showDone": false, "doneIcon": false },
                                   "cellBehavior": { "doneToBottom": true, "sortByTime": true, "autoHeight": true },
-                                  "cellSound": { "editSaved": "TICK" } }
+                                  "cellSound": { "editSaved": "TICK" },
+                                  "calendarFont": { "family": "메이플스토리", "size": 15, "bold": true, "italic": false, "color": "#000080" },
+                                  "entryFont": { "family": null, "size": 12, "bold": false, "italic": true, "color": "#FFFFFF" },
+                                  "colors": { "calendarBackground": "#111111", "restDayBackground": "#222222", "todayBorder": "#333333",
+                                              "headerButton": "#444444", "holidayText": "#555555", "solarTermText": null } }
                                 """))
                 .andExpect(status().isBadRequest())
                 .andExpect(jsonPath("$.detail").value("투명도는 0~90% 사이여야 합니다: 95"));
@@ -149,7 +174,11 @@ class CalendarSettingControllerTest {
                                   "cellStyle": { "marker": "DOT", "cellGap": 11, "lineGap": 3 },
                                   "cellDisplay": { "editorCheckbox": false, "cellCheckbox": true, "singleLine": true, "showDone": false, "doneIcon": false },
                                   "cellBehavior": { "doneToBottom": true, "sortByTime": true, "autoHeight": true },
-                                  "cellSound": { "editSaved": "TICK" } }
+                                  "cellSound": { "editSaved": "TICK" },
+                                  "calendarFont": { "family": "메이플스토리", "size": 15, "bold": true, "italic": false, "color": "#000080" },
+                                  "entryFont": { "family": null, "size": 12, "bold": false, "italic": true, "color": "#FFFFFF" },
+                                  "colors": { "calendarBackground": "#111111", "restDayBackground": "#222222", "todayBorder": "#333333",
+                                              "headerButton": "#444444", "holidayText": "#555555", "solarTermText": null } }
                                 """))
                 .andExpect(status().isBadRequest())
                 .andExpect(jsonPath("$.detail").value("칸 간격은 0~10 사이여야 합니다: 11"));

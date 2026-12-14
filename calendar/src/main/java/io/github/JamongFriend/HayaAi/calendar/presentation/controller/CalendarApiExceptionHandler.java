@@ -1,4 +1,4 @@
-package io.github.JamongFriend.HayaAi.calendar.presentation;
+package io.github.JamongFriend.HayaAi.calendar.presentation.controller;
 
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ProblemDetail;

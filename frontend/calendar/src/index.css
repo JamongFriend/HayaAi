@@ -8,7 +8,8 @@
   /* 칸 배경의 불투명도. 설정 > 디스플레이 효과 > 투명도가 App.tsx 에서 바꾼다 */
   --panel-alpha: 0.8;
   --panel-dim-alpha: 0.58;
-  --panel: rgba(255, 255, 255, var(--panel-alpha));
+  --panel-color: #ffffff; /* 설정 > 글꼴 및 색상 > 캘린더 배경 */
+  --panel: color-mix(in srgb, var(--panel-color) calc(var(--panel-alpha) * 100%), transparent);
   --text: #1f2933;
   --muted: #9aa5b1;
   --line: rgba(31, 41, 51, 0.1);
@@ -18,7 +19,7 @@
   --saturday: #3b82f6;
   --danger: #e5484d;
   --editor-bg: #ffffff;
-  --panel-dim: rgba(255, 255, 255, var(--panel-dim-alpha));
+  --panel-dim: color-mix(in srgb, var(--panel-color) calc(var(--panel-dim-alpha) * 100%), transparent);
   --tile-edge: rgba(255, 255, 255, 0.7);
 
   font-family: system-ui, 'Malgun Gothic', sans-serif;
@@ -29,13 +30,12 @@
 @media (prefers-color-scheme: dark) {
   :root {
     --bg: #15181d;
-    --panel: rgba(30, 34, 41, var(--panel-alpha));
+    --panel-color: #1e2229;
     --text: #e4e7eb;
     --muted: #6b7684;
     --line: rgba(228, 231, 235, 0.1);
     --today: rgba(59, 130, 246, 0.22);
     --editor-bg: #1e2229;
-    --panel-dim: rgba(30, 34, 41, var(--panel-dim-alpha));
     --tile-edge: rgba(228, 231, 235, 0.08);
   }
 }
@@ -73,8 +73,11 @@ button {
 
 .calendar-header h1 {
   margin: 0;
-  font-size: 1.25rem;
-  font-weight: 600;
+  font-family: var(--cal-family);
+  font-style: var(--cal-style);
+  font-size: calc(var(--cal-size) * 1.54);
+  font-weight: var(--cal-weight);
+  color: var(--cal-color, var(--text));
 }
 
 .header-title {
@@ -85,7 +88,7 @@ button {
 
 /* 다른 달을 볼 때 제목 옆에 붙는 '2027년 3월' */
 .viewing-month {
-  font-size: 0.85rem;
+  font-size: 0.68em;
   font-weight: 500;
   color: var(--accent);
 }
@@ -113,6 +116,10 @@ button {
   width: 30px;
   height: 28px;
   border-radius: 6px;
+}
+
+.header-right .icon-button {
+  color: var(--header-button, inherit);
 }
 
 .icon-button:hover,
@@ -148,7 +155,11 @@ button {
 
 .weekday {
   padding: 4px 0;
-  font-size: 0.85rem;
+  font-family: var(--cal-family);
+  font-style: var(--cal-style);
+  font-size: calc(var(--cal-size) * 1.05);
+  font-weight: var(--cal-weight);
+  color: var(--cal-color, var(--text));
   text-align: center;
   background: var(--panel);
   border: 1px solid var(--tile-edge);
@@ -161,12 +172,13 @@ button {
   /* 줄 수는 달마다 달라서 grid-template-rows 는 App.tsx 에서 지정 */
 }
 
+/* 빨강·파랑은 기본색일 때만. 캘린더 글꼴 색을 고르면 주말도 그 색 (고른 칸 배경에 빨강·파랑이 묻히지 않게) */
 .sunday {
-  color: var(--sunday);
+  color: var(--cal-color, var(--sunday));
 }
 
 .saturday {
-  color: var(--saturday);
+  color: var(--cal-color, var(--saturday));
 }
 
 /* ---- 날짜 칸 ---- */
@@ -182,8 +194,8 @@ button {
 }
 
 .day-cell.today {
-  background: var(--today);
-  border-color: var(--accent);
+  background-image: linear-gradient(var(--today), var(--today)); /* 칸 배경색 위에 옅게 덧칠 → 고른 배경색이 살아 있다 */
+  border-color: var(--today-border, var(--accent));
 }
 
 .day-cell.editing {
@@ -192,19 +204,34 @@ button {
 
 /* 지난달·다음 달 칸: 흐리게 지우지 않고 바탕만 조금 옅게 (블록이 끊겨 있어서 이미 구분된다) */
 .day-cell.other-month {
-  background: var(--panel-dim);
+  background-color: var(--panel-dim);
+}
+
+.day-cell:not(.sunday, .saturday) {
+  color: var(--cal-color, var(--text));
+}
+
+/* 쉬는 날 배경 (고른 색이 있을 때만) */
+.with-rest-day-color .day-cell.rest-day {
+  background-color: color-mix(in srgb, var(--rest-day-color) calc(var(--panel-alpha) * 100%), transparent);
+}
+
+.with-rest-day-color .day-cell.rest-day.other-month {
+  background-color: color-mix(in srgb, var(--rest-day-color) calc(var(--panel-dim-alpha) * 100%), transparent);
 }
 
 .day-number {
   display: flex;
   align-items: baseline;
   gap: 6px;
-  font-size: 0.8rem;
-  font-weight: 600;
+  font-family: var(--cal-family);
+  font-style: var(--cal-style);
+  font-size: var(--cal-size);
+  font-weight: var(--cal-weight);
 }
 
 .day-cell.today .day-number {
-  color: var(--accent);
+  color: var(--cal-color, var(--accent));
 }
 
 /* 빈칸: 아무것도 칠하지 않는다 */
@@ -221,10 +248,12 @@ button {
 .month-tab {
   width: 100%;
   padding: 2px 0;
-  font-size: 0.9rem;
-  font-weight: 600;
+  font-family: var(--cal-family);
+  font-style: var(--cal-style);
+  font-size: calc(var(--cal-size) * 1.12);
+  font-weight: var(--cal-weight);
   text-align: center;
-  color: var(--text);
+  color: var(--cal-color, var(--text));
   background: var(--panel);
   border: 1px solid var(--tile-edge);
   border-bottom: none;
@@ -233,7 +262,7 @@ button {
 
 /* 1일 위에 탭 자리가 없을 때 날짜 옆에 붙는 달 표시 */
 .inline-month {
-  font-size: 0.75rem;
+  font-size: 0.94em;
   color: var(--accent);
 }
 
@@ -251,9 +280,12 @@ button {
   display: flex;
   align-items: baseline; /* 내용이 여러 줄이면 번호는 첫 줄에 */
   gap: 4px;
-  font-size: 0.8rem;
+  font-family: var(--entry-family);
+  font-style: var(--entry-style);
+  font-size: var(--entry-size);
+  font-weight: var(--entry-weight);
   line-height: 1.5;
-  color: var(--text);
+  color: var(--entry-color, var(--text));
 }
 
 .entry-content {
@@ -289,6 +321,11 @@ button {
   min-width: 1.2em; /* 한 자리·두 자리 번호에서 뒤 내용이 같은 위치에서 시작하도록 */
   color: var(--muted);
   font-variant-numeric: tabular-nums;
+}
+
+/* 달력 칸에서는 번호·점도 항목 글꼴 색을 따른다 (편집 창은 흰 바탕이라 그대로) */
+.entry :is(.entry-number, .entry-dot) {
+  color: var(--entry-color, var(--muted));
 }
 
 .entry-dot,
@@ -390,6 +427,10 @@ button {
   display: flex;
   align-items: center;
   gap: 4px;
+  /* 항목 글꼴을 따르되, 크기와 색은 편집하기 좋은 값으로 고정 (흰 글자색을 고르면 흰 바탕에서 안 보인다) */
+  font-family: var(--entry-family);
+  font-style: var(--entry-style);
+  font-weight: var(--entry-weight);
   font-size: 0.9rem;
   line-height: 1.7;
 }
@@ -875,26 +916,148 @@ button {
 .holiday-name {
   min-width: 0;
   overflow: hidden;
-  font-size: 0.7rem;
+  font-size: 0.88em;
   font-weight: 500;
   white-space: nowrap;
   text-overflow: ellipsis;
-  color: var(--sunday);
+  color: var(--holiday-text, var(--sunday));
 }
 
 /* 24절기: 쉬는 날이 아니라 옅게 */
 .solar-term {
   flex-shrink: 0;
-  font-size: 0.7rem;
+  font-size: 0.88em;
   font-weight: 400;
-  color: var(--muted);
+  color: var(--solar-term-text, var(--muted));
 }
 
 /* 음력: 날짜 줄 오른쪽 끝 */
 .lunar-date {
   margin-left: auto;
   flex-shrink: 0;
-  font-size: 0.68rem;
+  font-size: 0.85em;
   font-weight: 400;
   color: var(--muted);
+}
+
+/* ---- 설정 창: 글꼴 및 색상 ---- */
+.popover-button {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  max-width: 240px;
+  padding: 4px 8px;
+  border: 1px solid var(--line);
+  border-radius: 6px;
+}
+
+.popover-button:hover {
+  background: var(--line);
+}
+
+.popover-button small {
+  display: inline;
+}
+
+.font-name {
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+.color-chip {
+  flex-shrink: 0;
+  width: 16px;
+  height: 16px;
+  border: 1px solid var(--muted);
+  border-radius: 3px;
+}
+
+.color-chip.none {
+  background: linear-gradient(to top right, transparent 44%, var(--danger) 45%, var(--danger) 55%, transparent 56%), #fff;
+}
+
+.popover-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 40; /* 설정 창(30)보다 위 */
+}
+
+.popover {
+  position: fixed;
+  z-index: 41;
+  max-height: calc(100vh - 16px);
+  padding: 8px 12px;
+  overflow-y: auto;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  color: var(--text);
+  background: var(--editor-bg);
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.18);
+}
+
+.font-picker {
+  width: 260px;
+}
+
+.font-picker input[type='search'] {
+  width: 100%;
+  padding: 4px 8px;
+  font: inherit;
+  font-size: 0.85rem;
+  color: var(--text);
+  background: var(--bg);
+  border: 1px solid var(--line);
+  border-radius: 6px;
+}
+
+/* 흰 글자색도 보이게 칸 배경과 다른 중간색 바탕 */
+.font-preview {
+  display: grid;
+  place-items: center;
+  height: 48px;
+  margin: 0 0 8px;
+  overflow: hidden;
+  white-space: nowrap;
+  border-radius: 6px;
+  background: color-mix(in srgb, var(--muted) 45%, var(--editor-bg));
+}
+
+.font-list {
+  height: 170px;
+  margin: 6px 0;
+  overflow-y: auto;
+  border: 1px solid var(--line);
+  border-radius: 6px;
+}
+
+/* 글꼴이 수백 개라, 화면 밖 줄은 그리지 않는다 (글꼴 파일도 보일 때만 읽는다) */
+.font-option {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  width: 100%;
+  height: 28px;
+  padding: 0 8px;
+  overflow: hidden;
+  font-size: 0.9rem;
+  white-space: nowrap;
+  content-visibility: auto;
+  contain-intrinsic-height: 28px;
+}
+
+.font-option small {
+  font-family: system-ui, sans-serif;
+  font-size: 0.7rem;
+  color: var(--muted);
+}
+
+.font-option:hover {
+  background: var(--line);
+}
+
+.font-option[aria-selected='true'] {
+  color: #fff;
+  background: var(--accent);
 }

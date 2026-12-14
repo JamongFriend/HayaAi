@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { ApiError, calendarApi, type CalendarSettings } from '../api/calendarApi'
 
 /**
@@ -14,7 +14,20 @@ export const DEFAULT_SETTINGS: CalendarSettings = {
   cellDisplay: { editorCheckbox: true, cellCheckbox: false, singleLine: false, showDone: true, doneIcon: true },
   cellBehavior: { doneToBottom: false, sortByTime: false, autoHeight: false },
   cellSound: { editSaved: 'NONE' },
+  calendarFont: { family: null, size: 13, bold: true, italic: false, color: null },
+  entryFont: { family: null, size: 13, bold: false, italic: false, color: null },
+  colors: {
+    calendarBackground: null,
+    restDayBackground: null,
+    todayBorder: null,
+    headerButton: null,
+    holidayText: null,
+    solarTermText: null,
+  },
 }
+
+/** 색을 끄는 동안처럼 값이 계속 바뀔 때, 이만큼 멈추면 저장한다 */
+const SAVE_DELAY_MS = 400
 
 /**
  * 캘린더 설정 읽기/저장. 설정 창에서 고르는 즉시 화면에 반영하고(낙관적 업데이트) 서버에 저장한다.
@@ -23,36 +36,54 @@ export const DEFAULT_SETTINGS: CalendarSettings = {
 export function useCalendarSettings() {
   const [settings, setSettings] = useState<CalendarSettings>(DEFAULT_SETTINGS)
   const [error, setError] = useState<string | null>(null)
+  const saved = useRef<CalendarSettings>(DEFAULT_SETTINGS) // 서버에 저장된 마지막 값 (실패하면 여기로 되돌린다)
+  const latest = useRef(0) // 마지막 변경 번호. 늦게 온 이전 응답이 새로 고른 값을 덮어쓰지 않게
+  const timer = useRef<number | undefined>(undefined)
 
   useEffect(() => {
     calendarApi
       .getSettings()
-      .then(setSettings)
+      .then((loaded) => {
+        saved.current = loaded
+        if (latest.current === 0) setSettings(loaded)
+      })
       .catch((e) => setError(messageOf(e)))
   }, [])
 
   async function save(next: CalendarSettings) {
-    const previous = settings
     setSettings(next) // 먼저 화면에 반영
-    try {
-      setSettings(await calendarApi.saveSettings(next))
-      setError(null)
-    } catch (e) {
-      setSettings(previous)
-      setError(messageOf(e))
-    }
+    await send(() => calendarApi.saveSettings(next))
+  }
+
+  /** 화면에는 바로 반영하고, 저장은 값이 멈춘 뒤 한 번만 (색을 끄는 동안 요청 수십 번 방지) */
+  function saveSoon(next: CalendarSettings) {
+    latest.current++
+    setSettings(next)
+    window.clearTimeout(timer.current)
+    timer.current = window.setTimeout(() => void save(next), SAVE_DELAY_MS)
   }
 
   async function reset() {
+    await send(() => calendarApi.resetSettings())
+  }
+
+  async function send(request: () => Promise<CalendarSettings>) {
+    window.clearTimeout(timer.current) // 예약된 이전 값 저장은 취소
+    const id = ++latest.current
     try {
-      setSettings(await calendarApi.resetSettings())
+      const result = await request()
+      saved.current = result
+      if (id !== latest.current) return // 그 사이 또 바꿨다
+      setSettings(result)
       setError(null)
     } catch (e) {
+      if (id !== latest.current) return
+      setSettings(saved.current)
       setError(messageOf(e))
     }
   }
 
-  return { settings, error, save, reset }
+  return { settings, error, save, saveSoon, reset }
 }
 
 function messageOf(e: unknown): string {

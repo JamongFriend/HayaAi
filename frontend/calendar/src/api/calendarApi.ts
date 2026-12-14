@@ -1,6 +1,6 @@
 // 캘린더 REST API 클라이언트. 백엔드 CalendarEntryController(/api/entries), CalendarDayController(/api/days),
 // CalendarSettingController(/api/calendar-settings), SpecialDayController(/api/special-days),
-// LunarCalendarController(/api/lunar-dates) 와 대응한다.
+// LunarCalendarController(/api/lunar-dates), FontController(/api/fonts) 와 대응한다.
 
 /** 서버 응답 (CalendarEntryResponse) */
 export interface CalendarEntry {
@@ -50,6 +50,21 @@ export type EntryMarker = 'NONE' | 'NUMBER' | 'DOT'
 /** 하루 목록을 저장했을 때 나는 소리 */
 export type EditSound = 'NONE' | 'TICK' | 'POP' | 'BELL'
 
+/** 글자 모양 한 벌 (서버 TextStyle). null 이면 기본 글꼴 / 기본색 */
+export interface TextStyle {
+  family: string | null
+  size: number // px, 8~32
+  bold: boolean
+  italic: boolean
+  color: string | null
+}
+
+/** 이 PC 에 설치된 글꼴 (FontResponse) */
+export interface InstalledFont {
+  name: string
+  korean: boolean // 한글을 그릴 수 있는지
+}
+
 /** 캘린더 설정 (CalendarSettingDto). 설정 창의 묶음 하나 = 필드 하나 */
 export interface CalendarSettings {
   layout: {
@@ -90,6 +105,17 @@ export interface CalendarSettings {
   }
   cellSound: {
     editSaved: EditSound
+  }
+  calendarFont: TextStyle // 날짜, 요일, 제목
+  entryFont: TextStyle // 칸 안의 항목
+  colors: {
+    // 모두 '#rrggbb', 기본색이면 null
+    calendarBackground: string | null
+    restDayBackground: string | null // 토·일·공휴일 칸
+    todayBorder: string | null
+    headerButton: string | null
+    holidayText: string | null
+    solarTermText: string | null
   }
 }
 
@@ -164,6 +190,9 @@ export const calendarApi = {
 
   /** 기간의 날짜별 음력 */
   listLunarDates: (from: string, to: string) => request<LunarDate[]>(`/api/lunar-dates?from=${from}&to=${to}`),
+
+  /** 이 PC 에 설치된 글꼴 (한글 글꼴 먼저) */
+  listFonts: () => request<InstalledFont[]>('/api/fonts'),
 
   /** 캘린더 설정 (저장된 게 없으면 서버 기본값) */
   getSettings: () => request<CalendarSettings>('/api/calendar-settings'),

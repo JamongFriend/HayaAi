@@ -1,4 +1,4 @@
-package io.github.JamongFriend.HayaAi.calendar.presentation;
+package io.github.JamongFriend.HayaAi.calendar.presentation.controller;
 
 import io.github.JamongFriend.HayaAi.calendar.application.CalendarDayService;
 import io.github.JamongFriend.HayaAi.calendar.application.DayEntryLine;

@@ -31,6 +31,7 @@ export function DayCell(props: Props) {
     inMonth ? '' : 'other-month',
     isToday ? 'today' : '',
     isEditing ? 'editing' : '',
+    holidays.length > 0 || day === 0 || day === 6 ? 'rest-day' : '', // 배경색 (설정 > 글꼴 및 색상 > 쉬는 날 배경)
     // 공휴일은 일요일처럼 빨갛게 (토요일인 공휴일도 빨강)
     holidays.length > 0 || day === 0 ? 'sunday' : day === 6 ? 'saturday' : '',
   ].filter(Boolean).join(' ')

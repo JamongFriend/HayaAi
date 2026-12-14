@@ -6,12 +6,14 @@ import io.github.JamongFriend.HayaAi.calendar.domain.CellBehaviorOptions;
 import io.github.JamongFriend.HayaAi.calendar.domain.CellDisplayOptions;
 import io.github.JamongFriend.HayaAi.calendar.domain.CellSoundOptions;
 import io.github.JamongFriend.HayaAi.calendar.domain.CellStyleOptions;
+import io.github.JamongFriend.HayaAi.calendar.domain.ColorOptions;
 import io.github.JamongFriend.HayaAi.calendar.domain.DisplayOptions;
 import io.github.JamongFriend.HayaAi.calendar.domain.EditSound;
 import io.github.JamongFriend.HayaAi.calendar.domain.EntryMarker;
 import io.github.JamongFriend.HayaAi.calendar.domain.HolidayOptions;
 import io.github.JamongFriend.HayaAi.calendar.domain.LayoutOptions;
 import io.github.JamongFriend.HayaAi.calendar.domain.LunarOptions;
+import io.github.JamongFriend.HayaAi.calendar.domain.TextStyle;
 
 /**
  * 캘린더 설정 요청/응답 본문. 요청과 응답 모양이 같아서 하나로 쓴다 (GET 으로 받은 것을 고쳐서 PUT).
@@ -23,13 +25,19 @@ import io.github.JamongFriend.HayaAi.calendar.domain.LunarOptions;
  *       "cellStyle":    { "marker": "NUMBER", "cellGap": 2, "lineGap": 0 },
  *       "cellDisplay":  { "editorCheckbox": true, "cellCheckbox": false, "singleLine": false, "showDone": true, "doneIcon": true },
  *       "cellBehavior": { "doneToBottom": false, "sortByTime": false, "autoHeight": false },
- *       "cellSound":    { "editSaved": "NONE" } }
+ *       "cellSound":    { "editSaved": "NONE" },
+ *       "calendarFont": { "family": "메이플스토리", "size": 13, "bold": true, "italic": false, "color": null },
+ *       "entryFont":    { "family": null, "size": 13, "bold": false, "italic": false, "color": "#ffffff" },
+ *       "colors":       { "calendarBackground": "#b3d1ff", "restDayBackground": null, "todayBorder": null,
+ *                         "headerButton": null, "holidayText": null, "solarTermText": null } }
+ * 글꼴 이름(family)과 색은 null 이면 기본값.
  *
  * 도메인 record(LayoutOptions)를 그대로 내보내지 않고 DTO 를 둔 이유:
  * 도메인 이름/구조를 바꿔도 화면과 약속한 JSON 모양은 그대로 둘 수 있게.
  */
 public record CalendarSettingDto(Layout layout, Display display, Holiday holiday, Lunar lunar,
-                                 CellStyle cellStyle, CellDisplay cellDisplay, CellBehavior cellBehavior, CellSound cellSound) {
+                                 CellStyle cellStyle, CellDisplay cellDisplay, CellBehavior cellBehavior, CellSound cellSound,
+                                 Text calendarFont, Text entryFont, Colors colors) {
 
     /** 캘린더 탭 > 스타일 */
     public record Layout(CalendarStyle style, int maxRows, int pastWeeks) {
@@ -63,12 +71,26 @@ public record CalendarSettingDto(Layout layout, Display display, Holiday holiday
     public record CellSound(EditSound editSaved) {
     }
 
+    /** 글꼴 및 색상 탭 > 캘린더 글꼴, 항목 글꼴 */
+    public record Text(String family, int size, boolean bold, boolean italic, String color) {
+
+        static Text from(TextStyle t) {
+            return new Text(t.family(), t.size(), t.bold(), t.italic(), t.color());
+        }
+    }
+
+    /** 글꼴 및 색상 탭 > 기타 색상 */
+    public record Colors(String calendarBackground, String restDayBackground, String todayBorder,
+                         String headerButton, String holidayText, String solarTermText) {
+    }
+
     public static CalendarSettingDto from(CalendarSetting setting) {
         LayoutOptions l = setting.getLayout();
         DisplayOptions d = setting.getDisplay();
         CellStyleOptions cs = setting.getCellStyle();
         CellDisplayOptions cd = setting.getCellDisplay();
         CellBehaviorOptions cb = setting.getCellBehavior();
+        ColorOptions c = setting.getColors();
         return new CalendarSettingDto(
                 new Layout(l.style(), l.maxRows(), l.pastWeeks()),
                 new Display(d.monthGap(), d.weekNumbers(), d.shadow(), d.glass(), d.transparency()),
@@ -77,13 +99,18 @@ public record CalendarSettingDto(Layout layout, Display display, Holiday holiday
                 new CellStyle(cs.marker(), cs.cellGap(), cs.lineGap()),
                 new CellDisplay(cd.editorCheckbox(), cd.cellCheckbox(), cd.singleLine(), cd.showDone(), cd.doneIcon()),
                 new CellBehavior(cb.doneToBottom(), cb.sortByTime(), cb.autoHeight()),
-                new CellSound(setting.getCellSound().editSaved()));
+                new CellSound(setting.getCellSound().editSaved()),
+                Text.from(setting.getCalendarFont()),
+                Text.from(setting.getEntryFont()),
+                new Colors(c.calendarBackground(), c.restDayBackground(), c.todayBorder(),
+                        c.headerButton(), c.holidayText(), c.solarTermText()));
     }
 
     /** 저장할 설정으로 바꾼다. 묶음이 빠졌거나 값이 규칙에 어긋나면 여기서 예외 → 400 */
     public CalendarSetting toSetting() {
         return new CalendarSetting(toLayoutOptions(), toDisplayOptions(), toHolidayOptions(), toLunarOptions(),
-                toCellStyleOptions(), toCellDisplayOptions(), toCellBehaviorOptions(), toCellSoundOptions());
+                toCellStyleOptions(), toCellDisplayOptions(), toCellBehaviorOptions(), toCellSoundOptions(),
+                toTextStyle("calendarFont", calendarFont), toTextStyle("entryFont", entryFont), toColorOptions());
     }
 
     /** 검증은 도메인(LayoutOptions 생성자)이 한다 */
@@ -141,5 +168,20 @@ public record CalendarSettingDto(Layout layout, Display display, Holiday holiday
             throw new IllegalArgumentException("cellSound 는 필수입니다");
         }
         return new CellSoundOptions(cellSound.editSaved());
+    }
+
+    private static TextStyle toTextStyle(String name, Text text) {
+        if (text == null) {
+            throw new IllegalArgumentException(name + " 는 필수입니다");
+        }
+        return new TextStyle(text.family(), text.size(), text.bold(), text.italic(), text.color());
+    }
+
+    private ColorOptions toColorOptions() {
+        if (colors == null) {
+            throw new IllegalArgumentException("colors 는 필수입니다");
+        }
+        return new ColorOptions(colors.calendarBackground(), colors.restDayBackground(), colors.todayBorder(),
+                colors.headerButton(), colors.holidayText(), colors.solarTermText());
     }
 }

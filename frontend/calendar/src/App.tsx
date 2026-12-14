@@ -10,6 +10,7 @@ import { useDayInfo } from './hooks/useDayInfo'
 import { useToday } from './hooks/useToday'
 import { addDays, addMonths, formatFullDate, startOfMonth, toIsoDate, WEEKDAY_NAMES, weekNumber, type WeekRow } from './lib/dates'
 import { playSound } from './lib/sounds'
+import { themeVars } from './lib/theme'
 
 /** date 이후의 날이 처음 나오는 줄 번호 (줄은 시간 순서로 놓여 있다) */
 function firstRowFrom(rows: WeekRow[], date: Date): number {
@@ -26,7 +27,7 @@ interface Editing {
 /** 월간 캘린더 화면 */
 export default function App() {
   const [month, setMonth] = useState(() => startOfMonth(new Date()))
-  const { settings, error: settingsError, save: saveSettings, reset: resetSettings } = useCalendarSettings()
+  const { settings, error: settingsError, save: saveSettings, saveSoon: saveSettingsSoon, reset: resetSettings } = useCalendarSettings()
   const { maxRows, pastWeeks } = settings.layout
   const { display, cellStyle, cellDisplay, cellBehavior } = settings
   const { rows, byDate, backgrounds, loading, error, clearError, saveDay, setDone } = useCalendarEntries(
@@ -50,6 +51,14 @@ export default function App() {
     root.setProperty('--panel-alpha', String(alpha))
     root.setProperty('--panel-dim-alpha', String(alpha * 0.73))
   }, [display.transparency])
+
+  // 칸 배경색도 같은 이유로 :root 에. 기본색이면 지워서 테마(밝은/어두운) 색을 쓴다
+  const { calendarBackground } = settings.colors
+  useEffect(() => {
+    const root = document.documentElement.style
+    if (calendarBackground) root.setProperty('--panel-color', calendarBackground)
+    else root.removeProperty('--panel-color')
+  }, [calendarBackground])
   const todayDate = useToday() // 자정이 지나면 저절로 바뀐다
   const today = toIsoDate(todayDate)
   const viewingOtherMonth =
@@ -104,10 +113,11 @@ export default function App() {
         display.shadow && 'tile-shadow',
         display.glass && 'tile-glass',
         cellDisplay.singleLine && 'single-line',
+        settings.colors.restDayBackground && 'with-rest-day-color',
       ]
         .filter(Boolean)
         .join(' ')}
-      style={{ '--cell-gap': `${cellStyle.cellGap}px`, '--line-gap': `${cellStyle.lineGap}px` } as CSSProperties}
+      style={themeVars(settings)}
     >
       {/* 3칸: 왼쪽(상태) / 가운데(날짜) / 오른쪽(버튼). 양옆 칸 너비를 같게 둬서 날짜가 정확히 가운데에 온다 */}
       <header className="calendar-header">
@@ -226,6 +236,7 @@ export default function App() {
           settings={settings}
           error={settingsError}
           onChange={saveSettings}
+          onChangeSoon={saveSettingsSoon}
           onReset={resetSettings}
           onClose={() => setSettingsOpen(false)}
         />

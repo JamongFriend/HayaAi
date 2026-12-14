@@ -1,6 +1,7 @@
 import { useEffect, useState, type ReactNode } from 'react'
 import type { CalendarSettings } from '../api/calendarApi'
 import { CellSettingsTab } from './CellSettingsTab'
+import { FontSettingsTab } from './FontSettingsTab'
 import { AdvancedIcon, CellIcon, FontIcon, LayoutIcon } from './icons'
 import { NumberRow, Section, SettingRow, StyleChoice, ToggleRow } from './settingsParts'
 
@@ -11,7 +12,8 @@ import { NumberRow, Section, SettingRow, StyleChoice, ToggleRow } from './settin
  * 탭 안의 묶음 하나가 서버 설정(CalendarSetting)의 @Embedded 값 하나와 대응한다.
  *   - 캘린더 > 스타일 → layout, 디스플레이 효과 → display, 휴일 표시 → holiday, 음력 및 절기 표시 → lunar
  *   - 셀 → cellStyle, cellDisplay, cellBehavior, cellSound (CellSettingsTab)
- *   - 나머지 탭 → 항목이 정해지는 대로 추가
+ *   - 글꼴 및 색상 → calendarFont, entryFont, colors (FontSettingsTab)
+ *   - 고급 탭 → 항목이 정해지는 대로 추가
  *
  * 저장 버튼이 없다: 고르는 즉시 화면에 반영하고 서버에 저장한다 (useCalendarSettings).
  * 닫기: ✕ 버튼, Esc, 창 바깥 클릭
@@ -36,11 +38,12 @@ interface Props {
   settings: CalendarSettings
   error: string | null
   onChange: (settings: CalendarSettings) => void
+  onChangeSoon: (settings: CalendarSettings) => void
   onReset: () => void
   onClose: () => void
 }
 
-export function SettingsDialog({ settings, error, onChange, onReset, onClose }: Props) {
+export function SettingsDialog({ settings, error, onChange, onChangeSoon, onReset, onClose }: Props) {
   const [tabId, setTabId] = useState<TabId>('layout')
   const tab = TABS.find((t) => t.id === tabId) ?? TABS[0]
 
@@ -93,6 +96,8 @@ export function SettingsDialog({ settings, error, onChange, onReset, onClose }: 
               <CalendarTab settings={settings} onChange={onChange} />
             ) : tabId === 'cell' ? (
               <CellSettingsTab settings={settings} onChange={onChange} />
+            ) : tabId === 'font' ? (
+              <FontSettingsTab settings={settings} onChange={onChange} onChangeSoon={onChangeSoon} />
             ) : (
               <Section title="준비 중">
                 <p className="settings-empty">이 탭의 항목은 아직 정해지지 않았어요.</p>

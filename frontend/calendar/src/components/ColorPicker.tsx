@@ -51,7 +51,8 @@ interface SectionProps {
   onLive: (color: string) => void // "직접 고르기"에서 끌 때마다 미리 적용 (닫지 않음)
 }
 
-function ColorSection({ title, target, selected, onPick, onLive }: SectionProps) {
+/** 색 한 구역: 최근 사용 + 팔레트. 설정 창(글꼴 및 색상 탭)에서도 쓴다 */
+export function ColorSection({ title, target, selected, onPick, onLive }: SectionProps) {
   const [recent, setRecent] = useState(() => loadRecentColors(target))
 
   function pick(color: string | null) {

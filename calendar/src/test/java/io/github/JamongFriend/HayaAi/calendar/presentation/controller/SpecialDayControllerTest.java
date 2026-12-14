@@ -1,4 +1,4 @@
-package io.github.JamongFriend.HayaAi.calendar.presentation;
+package io.github.JamongFriend.HayaAi.calendar.presentation.controller;
 
 import io.github.JamongFriend.HayaAi.calendar.application.SpecialDayService;
 import io.github.JamongFriend.HayaAi.calendar.domain.SpecialDay;
