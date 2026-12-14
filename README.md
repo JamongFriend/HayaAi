@@ -90,7 +90,9 @@ calendar/src/main/java/io/github/JamongFriend/HayaAi/calendar
 ├─ presentation/controller/CalendarApiExceptionHandler 오류 응답을 RFC 9457 Problem Details 로 통일
 ├─ presentation/dto/                        요청·응답 DTO (엔티티를 API로 직접 노출하지 않음)
 ├─ application/CalendarEntryService.java    조회(날짜·기간·미완료), 추가, 완료/취소, 수정, 삭제
-├─ domain/CalendarEntry.java                캘린더 항목 엔티티 (date 필수, time 선택, content, done)
+├─ domain/entry/                            캘린더 항목 엔티티, 내용에서 시각 읽기
+├─ domain/{day,setting,specialday,lunar}/   날짜 꾸밈, 캘린더 설정, 공휴일·절기, 음력
+├─ domain/common/                           여러 기능이 함께 쓰는 값 규칙 (색 값)
 └─ infrastructure/CalendarEntryRepository   JPA 리포지토리 (날짜 → 시각 → 등록 순 정렬)
 
 frontend/calendar/                          캘린더 화면 (React + TypeScript + Vite)

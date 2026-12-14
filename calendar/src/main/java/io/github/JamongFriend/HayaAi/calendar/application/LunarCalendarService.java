@@ -1,6 +1,6 @@
 package io.github.JamongFriend.HayaAi.calendar.application;
 
-import io.github.JamongFriend.HayaAi.calendar.domain.LunarDate;
+import io.github.JamongFriend.HayaAi.calendar.domain.lunar.LunarDate;
 import org.springframework.stereotype.Service;
 
 import java.time.LocalDate;

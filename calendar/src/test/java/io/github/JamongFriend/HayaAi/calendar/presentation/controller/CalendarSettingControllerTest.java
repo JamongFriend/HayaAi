@@ -1,11 +1,11 @@
 package io.github.JamongFriend.HayaAi.calendar.presentation.controller;
 
 import io.github.JamongFriend.HayaAi.calendar.application.CalendarSettingService;
-import io.github.JamongFriend.HayaAi.calendar.domain.CalendarSetting;
-import io.github.JamongFriend.HayaAi.calendar.domain.CellBehaviorOptions;
-import io.github.JamongFriend.HayaAi.calendar.domain.CellDisplayOptions;
-import io.github.JamongFriend.HayaAi.calendar.domain.ColorOptions;
-import io.github.JamongFriend.HayaAi.calendar.domain.TextStyle;
+import io.github.JamongFriend.HayaAi.calendar.domain.setting.CalendarSetting;
+import io.github.JamongFriend.HayaAi.calendar.domain.setting.CellBehaviorOptions;
+import io.github.JamongFriend.HayaAi.calendar.domain.setting.CellDisplayOptions;
+import io.github.JamongFriend.HayaAi.calendar.domain.setting.ColorOptions;
+import io.github.JamongFriend.HayaAi.calendar.domain.setting.TextStyle;
 import org.junit.jupiter.api.Test;
 import org.mockito.ArgumentCaptor;
 import org.springframework.beans.factory.annotation.Autowired;

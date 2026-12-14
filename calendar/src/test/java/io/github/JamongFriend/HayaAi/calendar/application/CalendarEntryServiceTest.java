@@ -1,6 +1,6 @@
 package io.github.JamongFriend.HayaAi.calendar.application;
 
-import io.github.JamongFriend.HayaAi.calendar.domain.CalendarEntry;
+import io.github.JamongFriend.HayaAi.calendar.domain.entry.CalendarEntry;
 import io.github.JamongFriend.HayaAi.calendar.infrastructure.CalendarEntryRepository;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;

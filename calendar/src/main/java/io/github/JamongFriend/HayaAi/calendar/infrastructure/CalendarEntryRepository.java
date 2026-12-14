@@ -1,6 +1,6 @@
 package io.github.JamongFriend.HayaAi.calendar.infrastructure;
 
-import io.github.JamongFriend.HayaAi.calendar.domain.CalendarEntry;
+import io.github.JamongFriend.HayaAi.calendar.domain.entry.CalendarEntry;
 import org.springframework.data.jpa.repository.JpaRepository;
 
 import java.time.LocalDate;

@@ -1,6 +1,6 @@
 package io.github.JamongFriend.HayaAi.calendar.application;
 
-import io.github.JamongFriend.HayaAi.calendar.domain.SpecialDayKind;
+import io.github.JamongFriend.HayaAi.calendar.domain.specialday.SpecialDayKind;
 
 import java.time.LocalDate;
 import java.util.List;

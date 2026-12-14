@@ -1,7 +1,7 @@
 package io.github.JamongFriend.HayaAi.calendar.presentation.dto;
 
 import com.fasterxml.jackson.annotation.JsonFormat;
-import io.github.JamongFriend.HayaAi.calendar.domain.CalendarEntry;
+import io.github.JamongFriend.HayaAi.calendar.domain.entry.CalendarEntry;
 
 import java.time.LocalDate;
 import java.time.LocalTime;

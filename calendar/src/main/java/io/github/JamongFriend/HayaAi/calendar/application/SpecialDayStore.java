@@ -1,7 +1,7 @@
 package io.github.JamongFriend.HayaAi.calendar.application;
 
-import io.github.JamongFriend.HayaAi.calendar.domain.SpecialDay;
-import io.github.JamongFriend.HayaAi.calendar.domain.SpecialDayYear;
+import io.github.JamongFriend.HayaAi.calendar.domain.specialday.SpecialDay;
+import io.github.JamongFriend.HayaAi.calendar.domain.specialday.SpecialDayYear;
 import io.github.JamongFriend.HayaAi.calendar.infrastructure.SpecialDayRepository;
 import io.github.JamongFriend.HayaAi.calendar.infrastructure.SpecialDayYearRepository;
 import org.springframework.stereotype.Component;

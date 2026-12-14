@@ -1,8 +1,8 @@
 package io.github.JamongFriend.HayaAi.calendar.application;
 
-import io.github.JamongFriend.HayaAi.calendar.domain.CalendarDay;
-import io.github.JamongFriend.HayaAi.calendar.domain.CalendarEntry;
-import io.github.JamongFriend.HayaAi.calendar.domain.ColorCode;
+import io.github.JamongFriend.HayaAi.calendar.domain.common.ColorCode;
+import io.github.JamongFriend.HayaAi.calendar.domain.day.CalendarDay;
+import io.github.JamongFriend.HayaAi.calendar.domain.entry.CalendarEntry;
 import io.github.JamongFriend.HayaAi.calendar.infrastructure.CalendarDayRepository;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;

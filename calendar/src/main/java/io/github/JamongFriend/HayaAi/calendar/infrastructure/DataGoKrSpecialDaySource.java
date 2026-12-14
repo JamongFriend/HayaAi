@@ -1,7 +1,7 @@
 package io.github.JamongFriend.HayaAi.calendar.infrastructure;
 
 import io.github.JamongFriend.HayaAi.calendar.application.SpecialDaySource;
-import io.github.JamongFriend.HayaAi.calendar.domain.SpecialDayKind;
+import io.github.JamongFriend.HayaAi.calendar.domain.specialday.SpecialDayKind;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Value;

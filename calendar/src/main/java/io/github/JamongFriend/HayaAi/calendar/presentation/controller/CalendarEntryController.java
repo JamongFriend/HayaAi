@@ -1,7 +1,7 @@
 package io.github.JamongFriend.HayaAi.calendar.presentation.controller;
 
 import io.github.JamongFriend.HayaAi.calendar.application.CalendarEntryService;
-import io.github.JamongFriend.HayaAi.calendar.domain.CalendarEntry;
+import io.github.JamongFriend.HayaAi.calendar.domain.entry.CalendarEntry;
 import io.github.JamongFriend.HayaAi.calendar.presentation.dto.CalendarEntryRequest;
 import io.github.JamongFriend.HayaAi.calendar.presentation.dto.CalendarEntryResponse;
 import org.springframework.format.annotation.DateTimeFormat;

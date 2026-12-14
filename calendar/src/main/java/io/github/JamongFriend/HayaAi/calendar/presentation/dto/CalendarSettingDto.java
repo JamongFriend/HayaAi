@@ -1,19 +1,19 @@
 package io.github.JamongFriend.HayaAi.calendar.presentation.dto;
 
-import io.github.JamongFriend.HayaAi.calendar.domain.CalendarSetting;
-import io.github.JamongFriend.HayaAi.calendar.domain.CalendarStyle;
-import io.github.JamongFriend.HayaAi.calendar.domain.CellBehaviorOptions;
-import io.github.JamongFriend.HayaAi.calendar.domain.CellDisplayOptions;
-import io.github.JamongFriend.HayaAi.calendar.domain.CellSoundOptions;
-import io.github.JamongFriend.HayaAi.calendar.domain.CellStyleOptions;
-import io.github.JamongFriend.HayaAi.calendar.domain.ColorOptions;
-import io.github.JamongFriend.HayaAi.calendar.domain.DisplayOptions;
-import io.github.JamongFriend.HayaAi.calendar.domain.EditSound;
-import io.github.JamongFriend.HayaAi.calendar.domain.EntryMarker;
-import io.github.JamongFriend.HayaAi.calendar.domain.HolidayOptions;
-import io.github.JamongFriend.HayaAi.calendar.domain.LayoutOptions;
-import io.github.JamongFriend.HayaAi.calendar.domain.LunarOptions;
-import io.github.JamongFriend.HayaAi.calendar.domain.TextStyle;
+import io.github.JamongFriend.HayaAi.calendar.domain.setting.CalendarSetting;
+import io.github.JamongFriend.HayaAi.calendar.domain.setting.CalendarStyle;
+import io.github.JamongFriend.HayaAi.calendar.domain.setting.CellBehaviorOptions;
+import io.github.JamongFriend.HayaAi.calendar.domain.setting.CellDisplayOptions;
+import io.github.JamongFriend.HayaAi.calendar.domain.setting.CellSoundOptions;
+import io.github.JamongFriend.HayaAi.calendar.domain.setting.CellStyleOptions;
+import io.github.JamongFriend.HayaAi.calendar.domain.setting.ColorOptions;
+import io.github.JamongFriend.HayaAi.calendar.domain.setting.DisplayOptions;
+import io.github.JamongFriend.HayaAi.calendar.domain.setting.EditSound;
+import io.github.JamongFriend.HayaAi.calendar.domain.setting.EntryMarker;
+import io.github.JamongFriend.HayaAi.calendar.domain.setting.HolidayOptions;
+import io.github.JamongFriend.HayaAi.calendar.domain.setting.LayoutOptions;
+import io.github.JamongFriend.HayaAi.calendar.domain.setting.LunarOptions;
+import io.github.JamongFriend.HayaAi.calendar.domain.setting.TextStyle;
 
 /**
  * 캘린더 설정 요청/응답 본문. 요청과 응답 모양이 같아서 하나로 쓴다 (GET 으로 받은 것을 고쳐서 PUT).

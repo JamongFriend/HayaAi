@@ -1,6 +1,6 @@
 package io.github.JamongFriend.HayaAi.calendar.presentation.dto;
 
-import io.github.JamongFriend.HayaAi.calendar.domain.LunarDate;
+import io.github.JamongFriend.HayaAi.calendar.domain.lunar.LunarDate;
 
 import java.time.LocalDate;
 

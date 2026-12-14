@@ -2,7 +2,7 @@ package io.github.JamongFriend.HayaAi.calendar.infrastructure;
 
 import io.github.JamongFriend.HayaAi.calendar.application.SpecialDaySource.Entry;
 import io.github.JamongFriend.HayaAi.calendar.application.SpecialDaySource.SpecialDaySourceException;
-import io.github.JamongFriend.HayaAi.calendar.domain.SpecialDayKind;
+import io.github.JamongFriend.HayaAi.calendar.domain.specialday.SpecialDayKind;
 import org.junit.jupiter.api.Test;
 
 import java.time.LocalDate;

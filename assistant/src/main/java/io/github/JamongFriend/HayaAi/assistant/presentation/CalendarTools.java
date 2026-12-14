@@ -2,8 +2,8 @@ package io.github.JamongFriend.HayaAi.assistant.presentation;
 
 import io.github.JamongFriend.HayaAi.assistant.application.AssistantTool;
 import io.github.JamongFriend.HayaAi.calendar.application.CalendarEntryService;
-import io.github.JamongFriend.HayaAi.calendar.domain.CalendarEntry;
-import io.github.JamongFriend.HayaAi.calendar.domain.EntryTime;
+import io.github.JamongFriend.HayaAi.calendar.domain.entry.CalendarEntry;
+import io.github.JamongFriend.HayaAi.calendar.domain.entry.EntryTime;
 import org.springframework.ai.tool.annotation.Tool;
 import org.springframework.ai.tool.annotation.ToolParam;
 import org.springframework.stereotype.Component;

@@ -1,6 +1,6 @@
 package io.github.JamongFriend.HayaAi.calendar.application;
 
-import io.github.JamongFriend.HayaAi.calendar.domain.CalendarSetting;
+import io.github.JamongFriend.HayaAi.calendar.domain.setting.CalendarSetting;
 import io.github.JamongFriend.HayaAi.calendar.infrastructure.CalendarSettingRepository;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;

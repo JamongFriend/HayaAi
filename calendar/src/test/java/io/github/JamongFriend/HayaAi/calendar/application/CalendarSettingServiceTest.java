@@ -1,9 +1,9 @@
 package io.github.JamongFriend.HayaAi.calendar.application;
 
-import io.github.JamongFriend.HayaAi.calendar.domain.CalendarSetting;
-import io.github.JamongFriend.HayaAi.calendar.domain.CalendarStyle;
-import io.github.JamongFriend.HayaAi.calendar.domain.DisplayOptions;
-import io.github.JamongFriend.HayaAi.calendar.domain.LayoutOptions;
+import io.github.JamongFriend.HayaAi.calendar.domain.setting.CalendarSetting;
+import io.github.JamongFriend.HayaAi.calendar.domain.setting.CalendarStyle;
+import io.github.JamongFriend.HayaAi.calendar.domain.setting.DisplayOptions;
+import io.github.JamongFriend.HayaAi.calendar.domain.setting.LayoutOptions;
 import io.github.JamongFriend.HayaAi.calendar.infrastructure.CalendarSettingRepository;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;

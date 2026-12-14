@@ -1,8 +1,8 @@
 package io.github.JamongFriend.HayaAi.calendar.presentation.controller;
 
 import io.github.JamongFriend.HayaAi.calendar.application.SpecialDayService;
-import io.github.JamongFriend.HayaAi.calendar.domain.SpecialDay;
-import io.github.JamongFriend.HayaAi.calendar.domain.SpecialDayKind;
+import io.github.JamongFriend.HayaAi.calendar.domain.specialday.SpecialDay;
+import io.github.JamongFriend.HayaAi.calendar.domain.specialday.SpecialDayKind;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.webmvc.test.autoconfigure.WebMvcTest;
