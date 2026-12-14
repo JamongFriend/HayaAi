@@ -44,6 +44,12 @@ export interface DayStyle {
 /** 월간 달력 보기 방식. 변동 월 = 앞뒤 달 조금씩, 전체 월 = 그 달만 */
 export type CalendarStyle = 'ROLLING_MONTH' | 'FULL_MONTH'
 
+/** 달력 칸의 항목 앞 표시 */
+export type EntryMarker = 'NONE' | 'NUMBER' | 'DOT'
+
+/** 하루 목록을 저장했을 때 나는 소리 */
+export type EditSound = 'NONE' | 'TICK' | 'POP' | 'BELL'
+
 /** 캘린더 설정 (CalendarSettingDto). 설정 창의 묶음 하나 = 필드 하나 */
 export interface CalendarSettings {
   layout: {
@@ -64,6 +70,26 @@ export interface CalendarSettings {
   lunar: {
     showLunar: boolean // 날짜마다 음력
     showSolarTerms: boolean // 24절기 이름
+  }
+  cellStyle: {
+    marker: EntryMarker
+    cellGap: number // 날짜 칸 사이 간격(px), 0~10
+    lineGap: number // 칸 안의 항목 사이 간격(px), 0~10
+  }
+  cellDisplay: {
+    editorCheckbox: boolean // 편집 팝업의 줄마다 완료 체크박스
+    cellCheckbox: boolean // 달력 칸의 항목마다 완료 체크박스
+    singleLine: boolean // 긴 내용을 한 줄로 줄이기
+    showDone: boolean // 완료한 항목도 달력 칸에 보이기
+    doneIcon: boolean // 완료한 항목 앞에 ✓
+  }
+  cellBehavior: {
+    doneToBottom: boolean // 완료한 항목을 아래로 (보이는 순서만)
+    sortByTime: boolean // 시각순 (보이는 순서만)
+    autoHeight: boolean // 내용이 많은 줄의 칸 높이를 늘리기
+  }
+  cellSound: {
+    editSaved: EditSound
   }
 }
 
@@ -128,6 +154,10 @@ export const calendarApi = {
    */
   saveDay: (date: string, input: DayInput) =>
     request<Day>(`/api/days/${date}`, { method: 'PUT', body: JSON.stringify(input) }),
+
+  /** 항목 하나의 완료 켜기/끄기 → 바뀐 항목 */
+  setDone: (id: number, done: boolean) =>
+    request<CalendarEntry>(`/api/entries/${id}/done`, { method: done ? 'PUT' : 'DELETE' }),
 
   /** 기간의 공휴일·절기. 서버가 출처 API 를 못 쓰면 빈 목록 */
   listSpecialDays: (from: string, to: string) => request<SpecialDay[]>(`/api/special-days?from=${from}&to=${to}`),

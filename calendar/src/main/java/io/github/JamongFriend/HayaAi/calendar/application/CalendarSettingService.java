@@ -1,10 +1,6 @@
 package io.github.JamongFriend.HayaAi.calendar.application;
 
 import io.github.JamongFriend.HayaAi.calendar.domain.CalendarSetting;
-import io.github.JamongFriend.HayaAi.calendar.domain.DisplayOptions;
-import io.github.JamongFriend.HayaAi.calendar.domain.HolidayOptions;
-import io.github.JamongFriend.HayaAi.calendar.domain.LunarOptions;
-import io.github.JamongFriend.HayaAi.calendar.domain.LayoutOptions;
 import io.github.JamongFriend.HayaAi.calendar.infrastructure.CalendarSettingRepository;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -29,15 +25,13 @@ public class CalendarSettingService {
         return repository.findById(CalendarSetting.SINGLETON_ID).orElseGet(CalendarSetting::defaults);
     }
 
-    /** 설정 전체를 바꾼다. 묶음이 늘어나면 매개변수도 늘어난다 */
+    /**
+     * 설정 전체를 바꾼다. 묶음마다 매개변수를 받지 않고 완성된 설정을 받는다 → 묶음이 늘어도 이 메서드는 그대로다.
+     * 값 검증은 설정을 만들 때(도메인 생성자) 이미 끝나 있다.
+     */
     @Transactional
-    public CalendarSetting update(LayoutOptions layout, DisplayOptions display, HolidayOptions holiday, LunarOptions lunar) {
-        CalendarSetting setting = get();
-        setting.changeLayout(layout);
-        setting.changeDisplay(display);
-        setting.changeHoliday(holiday);
-        setting.changeLunar(lunar);
-        // 처음 저장이면 insert, 이미 있으면 update (id 를 직접 정하는 엔티티라 save 가 merge 로 처리)
+    public CalendarSetting update(CalendarSetting setting) {
+        // id 가 늘 1 이라 처음 저장이면 insert, 이미 있으면 update (id 를 직접 정하는 엔티티라 save 가 merge 로 처리)
         return repository.save(setting);
     }
 

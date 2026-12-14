@@ -3,9 +3,7 @@ package io.github.JamongFriend.HayaAi.calendar.application;
 import io.github.JamongFriend.HayaAi.calendar.domain.CalendarSetting;
 import io.github.JamongFriend.HayaAi.calendar.domain.CalendarStyle;
 import io.github.JamongFriend.HayaAi.calendar.domain.DisplayOptions;
-import io.github.JamongFriend.HayaAi.calendar.domain.HolidayOptions;
 import io.github.JamongFriend.HayaAi.calendar.domain.LayoutOptions;
-import io.github.JamongFriend.HayaAi.calendar.domain.LunarOptions;
 import io.github.JamongFriend.HayaAi.calendar.infrastructure.CalendarSettingRepository;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -40,19 +38,15 @@ class CalendarSettingServiceTest {
     }
 
     @Test
-    void 바꾼_설정을_저장한다() {
-        given(repository.findById(CalendarSetting.SINGLETON_ID)).willReturn(Optional.empty());
-        LayoutOptions full = new LayoutOptions(CalendarStyle.FULL_MONTH, 5, 0);
-        DisplayOptions display = new DisplayOptions(false, true, true, true, 50);
+    void 바꾼_설정을_하나뿐인_행에_저장한다() {
+        CalendarSetting changed = CalendarSetting.defaults();
+        changed.changeLayout(new LayoutOptions(CalendarStyle.FULL_MONTH, 5, 0));
 
-        CalendarSetting saved = service.update(full, display, new HolidayOptions(false), new LunarOptions(true, false));
+        CalendarSetting saved = service.update(changed);
 
-        assertEquals(full, saved.getLayout());
-        assertEquals(display, saved.getDisplay());
-        assertFalse(saved.getHoliday().showHolidays());
-        assertEquals(new LunarOptions(true, false), saved.getLunar());
+        assertEquals(CalendarStyle.FULL_MONTH, saved.getLayout().style());
         assertEquals(CalendarSetting.SINGLETON_ID, saved.getId());
-        verify(repository).save(saved);
+        verify(repository).save(changed);
     }
 
     @Test

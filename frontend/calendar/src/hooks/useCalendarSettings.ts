@@ -10,6 +10,10 @@ export const DEFAULT_SETTINGS: CalendarSettings = {
   display: { monthGap: true, weekNumbers: false, shadow: false, glass: false, transparency: 20 },
   holiday: { show: true },
   lunar: { showLunar: false, showSolarTerms: true },
+  cellStyle: { marker: 'NUMBER', cellGap: 2, lineGap: 0 },
+  cellDisplay: { editorCheckbox: true, cellCheckbox: false, singleLine: false, showDone: true, doneIcon: true },
+  cellBehavior: { doneToBottom: false, sortByTime: false, autoHeight: false },
+  cellSound: { editSaved: 'NONE' },
 }
 
 /**

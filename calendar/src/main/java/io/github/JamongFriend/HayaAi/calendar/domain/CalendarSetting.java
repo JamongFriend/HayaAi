@@ -13,7 +13,8 @@ import jakarta.persistence.PostLoad;
  *   - display : 캘린더 탭 > 디스플레이 효과 (DisplayOptions)
  *   - holiday : 캘린더 탭 > 휴일 표시 (HolidayOptions)
  *   - lunar   : 캘린더 탭 > 음력 및 절기 표시 (LunarOptions)
- *   - 예정    : 셀 탭, 글꼴 및 색상 탭, 고급 탭
+ *   - cellStyle, cellDisplay, cellBehavior, cellSound : 셀 탭 > 스타일, 표시, 동작, 소리 (Cell...Options)
+ *   - 예정    : 글꼴 및 색상 탭, 고급 탭
  * → 화면의 묶음과 저장 구조가 같은 모양이라 항목을 추가할 때 어디에 넣을지 분명하다.
  *
  * 기본값은 defaults() 한 곳에만 있다. DB 에 행이 없으면(처음 실행, 초기화 후) 기본값을 쓴다.
@@ -42,19 +43,39 @@ public class CalendarSetting {
     @Embedded
     private LunarOptions lunar;
 
+    @Embedded
+    private CellStyleOptions cellStyle;
+
+    @Embedded
+    private CellDisplayOptions cellDisplay;
+
+    @Embedded
+    private CellBehaviorOptions cellBehavior;
+
+    @Embedded
+    private CellSoundOptions cellSound;
+
     protected CalendarSetting() {
     }
 
-    private CalendarSetting(LayoutOptions layout, DisplayOptions display, HolidayOptions holiday, LunarOptions lunar) {
+    /** 모든 묶음을 갖춘 설정. 화면이 보낸 설정 전체를 저장할 때와 기본값을 만들 때 쓴다 */
+    public CalendarSetting(LayoutOptions layout, DisplayOptions display, HolidayOptions holiday, LunarOptions lunar,
+                           CellStyleOptions cellStyle, CellDisplayOptions cellDisplay,
+                           CellBehaviorOptions cellBehavior, CellSoundOptions cellSound) {
         this.id = SINGLETON_ID;
         changeLayout(layout);
         changeDisplay(display);
         changeHoliday(holiday);
         changeLunar(lunar);
+        changeCellStyle(cellStyle);
+        changeCellDisplay(cellDisplay);
+        changeCellBehavior(cellBehavior);
+        changeCellSound(cellSound);
     }
 
     public static CalendarSetting defaults() {
-        return new CalendarSetting(LayoutOptions.defaults(), DisplayOptions.defaults(), HolidayOptions.defaults(), LunarOptions.defaults());
+        return new CalendarSetting(LayoutOptions.defaults(), DisplayOptions.defaults(), HolidayOptions.defaults(), LunarOptions.defaults(),
+                CellStyleOptions.defaults(), CellDisplayOptions.defaults(), CellBehaviorOptions.defaults(), CellSoundOptions.defaults());
     }
 
     /**
@@ -74,6 +95,18 @@ public class CalendarSetting {
         }
         if (lunar == null) {
             lunar = LunarOptions.defaults();
+        }
+        if (cellStyle == null) {
+            cellStyle = CellStyleOptions.defaults();
+        }
+        if (cellDisplay == null) {
+            cellDisplay = CellDisplayOptions.defaults();
+        }
+        if (cellBehavior == null) {
+            cellBehavior = CellBehaviorOptions.defaults();
+        }
+        if (cellSound == null) {
+            cellSound = CellSoundOptions.defaults();
         }
     }
 
@@ -105,9 +138,41 @@ public class CalendarSetting {
         this.lunar = lunar;
     }
 
+    public void changeCellStyle(CellStyleOptions cellStyle) {
+        if (cellStyle == null) {
+            throw new IllegalArgumentException("셀 스타일 설정은 필수입니다");
+        }
+        this.cellStyle = cellStyle;
+    }
+
+    public void changeCellDisplay(CellDisplayOptions cellDisplay) {
+        if (cellDisplay == null) {
+            throw new IllegalArgumentException("셀 표시 설정은 필수입니다");
+        }
+        this.cellDisplay = cellDisplay;
+    }
+
+    public void changeCellBehavior(CellBehaviorOptions cellBehavior) {
+        if (cellBehavior == null) {
+            throw new IllegalArgumentException("셀 동작 설정은 필수입니다");
+        }
+        this.cellBehavior = cellBehavior;
+    }
+
+    public void changeCellSound(CellSoundOptions cellSound) {
+        if (cellSound == null) {
+            throw new IllegalArgumentException("셀 소리 설정은 필수입니다");
+        }
+        this.cellSound = cellSound;
+    }
+
     public Long getId() { return id; }
     public LayoutOptions getLayout() { return layout; }
     public DisplayOptions getDisplay() { return display; }
     public HolidayOptions getHoliday() { return holiday; }
     public LunarOptions getLunar() { return lunar; }
+    public CellStyleOptions getCellStyle() { return cellStyle; }
+    public CellDisplayOptions getCellDisplay() { return cellDisplay; }
+    public CellBehaviorOptions getCellBehavior() { return cellBehavior; }
+    public CellSoundOptions getCellSound() { return cellSound; }
 }

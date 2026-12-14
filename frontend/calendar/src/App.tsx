@@ -1,4 +1,4 @@
-import { useEffect, useLayoutEffect, useRef, useState } from 'react'
+import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties } from 'react'
 import { DayCell } from './components/DayCell'
 import { DayEditor } from './components/DayEditor'
 import { NextIcon, OptionsIcon, PrevIcon } from './components/icons'
@@ -9,9 +9,7 @@ import { useCalendarSettings } from './hooks/useCalendarSettings'
 import { useDayInfo } from './hooks/useDayInfo'
 import { useToday } from './hooks/useToday'
 import { addDays, addMonths, formatFullDate, startOfMonth, toIsoDate, WEEKDAY_NAMES, weekNumber, type WeekRow } from './lib/dates'
-
-/** 달력 줄 사이 틈(px). index.css 의 .month-grid gap 과 같게 */
-const ROW_GAP = 2
+import { playSound } from './lib/sounds'
 
 /** date 이후의 날이 처음 나오는 줄 번호 (줄은 시간 순서로 놓여 있다) */
 function firstRowFrom(rows: WeekRow[], date: Date): number {
@@ -30,8 +28,8 @@ export default function App() {
   const [month, setMonth] = useState(() => startOfMonth(new Date()))
   const { settings, error: settingsError, save: saveSettings, reset: resetSettings } = useCalendarSettings()
   const { maxRows, pastWeeks } = settings.layout
-  const display = settings.display
-  const { rows, byDate, backgrounds, loading, error, clearError, saveDay } = useCalendarEntries(
+  const { display, cellStyle, cellDisplay, cellBehavior } = settings
+  const { rows, byDate, backgrounds, loading, error, clearError, saveDay, setDone } = useCalendarEntries(
     month,
     settings.layout.style,
     display.monthGap,
@@ -66,22 +64,37 @@ export default function App() {
    * 그리기 직후(화면에 보이기 전) 스크롤해야 위에서 아래로 튀는 게 안 보여서 useLayoutEffect.
    */
   const gridRef = useRef<HTMLDivElement>(null)
+  // 칸 높이 자동 맞춤이면 항목을 불러온 뒤 높이가 바뀌므로 그때 한 번 더 맞춘다 (하루 저장은 loading 이 안 바뀌어 스크롤이 튀지 않는다)
+  const heightsPending = cellBehavior.autoHeight && loading
   useLayoutEffect(() => {
     const grid = gridRef.current
     if (!grid) return
     const top = viewingOtherMonth ? 0 : firstRowFrom(rows, addDays(todayDate, -todayDate.getDay() - 7 * pastWeeks))
-    // 줄 높이가 모두 같으므로 (전체 높이 + 틈) / 줄 수 = 한 줄 + 틈
-    grid.scrollTop = (top * (grid.scrollHeight + ROW_GAP)) / rows.length
-  }, [rows, todayDate, pastWeeks, maxRows, viewingOtherMonth])
+    // 칸 높이 자동 맞춤이면 줄마다 높이가 다르다 → 계산하지 않고 그 줄 첫 칸의 실제 위치를 쓴다
+    const cellsPerRow = grid.children.length / rows.length
+    const first = grid.children[0] as HTMLElement
+    const target = grid.children[top * cellsPerRow] as HTMLElement
+    grid.scrollTop = target.offsetTop - first.offsetTop
+  }, [rows, todayDate, pastWeeks, maxRows, viewingOtherMonth, cellBehavior.autoHeight, heightsPending])
 
   /*
    * 최대 행: 한 화면에 maxRows 줄이 들어가는 높이로 줄을 고정하고, 넘치는 줄은 스크롤.
    * 줄이 그보다 적으면(전체 월 4~5줄 등) 남는 높이를 나눠 채운다.
+   *
+   * 칸 높이 자동 맞춤: 위 높이를 "최소"로 삼고 내용이 많은 줄만 늘어난다.
+   * 줄(track)에는 "최소 N%, 넘치면 내용만큼"을 적을 수 없어서, 최소 높이는 칸의 min-height(--row-min)로 준다.
+   * cqh = 달력 영역 높이의 1% (index.css 의 .auto-height 가 기준 영역으로 지정)
    */
-  const gridRows =
-    rows.length <= maxRows
-      ? `repeat(${rows.length}, minmax(60px, 1fr))`
-      : `repeat(${rows.length}, max(60px, calc((100% - ${(maxRows - 1) * ROW_GAP}px) / ${maxRows})))`
+  const rowCount = rows.length
+  const rowHeight = (full: string) => {
+    const visible = Math.min(rowCount, maxRows)
+    return `max(60px, calc((${full} - ${(visible - 1) * cellStyle.cellGap}px) / ${visible}))`
+  }
+  const gridStyle = (
+    cellBehavior.autoHeight
+      ? { gridTemplateRows: `repeat(${rowCount}, max-content)`, '--row-min': rowHeight('100cqh') }
+      : { gridTemplateRows: `repeat(${rowCount}, ${rowHeight('100%')})` }
+  ) as CSSProperties
 
   return (
     <div
@@ -90,9 +103,11 @@ export default function App() {
         display.weekNumbers && 'with-week-numbers',
         display.shadow && 'tile-shadow',
         display.glass && 'tile-glass',
+        cellDisplay.singleLine && 'single-line',
       ]
         .filter(Boolean)
         .join(' ')}
+      style={{ '--cell-gap': `${cellStyle.cellGap}px`, '--line-gap': `${cellStyle.lineGap}px` } as CSSProperties}
     >
       {/* 3칸: 왼쪽(상태) / 가운데(날짜) / 오른쪽(버튼). 양옆 칸 너비를 같게 둬서 날짜가 정확히 가운데에 온다 */}
       <header className="calendar-header">
@@ -158,7 +173,7 @@ export default function App() {
       </div>
 
       {/* 계단 모양 달력 (lib/dates.ts monthRows): 달마다 블록이 끊기고, 빈칸(null)은 배경이 비친다 */}
-      <div className="month-grid" ref={gridRef} style={{ gridTemplateRows: gridRows }}>
+      <div className={`month-grid${cellBehavior.autoHeight ? ' auto-height' : ''}`} ref={gridRef} style={gridStyle}>
         {rows.map((row, r) => [
           display.weekNumbers && (
             <div key={`week-${r}`} className="week-number" title={`${weekNumber(row)}번째 주`}>
@@ -193,6 +208,8 @@ export default function App() {
                 lunar={dayInfo.lunar.get(iso)}
                 backgroundColor={backgrounds.get(iso) ?? null}
                 entries={byDate.get(iso) ?? []}
+                settings={settings}
+                onToggleDone={(entry) => void setDone(entry.id, !entry.done)}
                 onOpen={(anchor) => setEditing({ date: iso, anchor })}
               />
             )
@@ -221,8 +238,13 @@ export default function App() {
           entries={byDate.get(editing.date) ?? []}
           backgroundColor={backgrounds.get(editing.date) ?? null}
           anchor={editing.anchor}
+          checkbox={cellDisplay.editorCheckbox}
           error={error}
-          onSave={(input) => saveDay(editing.date, input)}
+          onSave={async (input) => {
+            const ok = await saveDay(editing.date, input)
+            if (ok) playSound(settings.cellSound.editSaved)
+            return ok
+          }}
           onClose={() => {
             clearError()
             setEditing(null)

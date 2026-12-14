@@ -17,6 +17,10 @@ class CalendarSettingTest {
         assertEquals(DisplayOptions.defaults(), old.getDisplay());
         assertEquals(HolidayOptions.defaults(), old.getHoliday());
         assertEquals(LunarOptions.defaults(), old.getLunar());
+        assertEquals(CellStyleOptions.defaults(), old.getCellStyle());
+        assertEquals(CellDisplayOptions.defaults(), old.getCellDisplay());
+        assertEquals(CellBehaviorOptions.defaults(), old.getCellBehavior());
+        assertEquals(CellSoundOptions.defaults(), old.getCellSound());
     }
 
     @Test

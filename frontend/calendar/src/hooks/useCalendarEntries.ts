@@ -70,7 +70,18 @@ export function useCalendarEntries(month: Date, style: CalendarStyle, monthGap: 
     }
   }
 
-  return { rows, byDate, backgrounds, loading, error, clearError: () => setError(null), saveDay }
+  /** 항목 하나의 완료만 바꾼다 (달력 칸의 체크박스). 성공하면 서버가 돌려준 항목으로 갈아 끼운다 */
+  async function setDone(id: number, done: boolean) {
+    try {
+      const saved = await calendarApi.setDone(id, done)
+      setEntries((prev) => prev.map((e) => (e.id === id ? saved : e)))
+      setError(null)
+    } catch (e) {
+      setError(messageOf(e))
+    }
+  }
+
+  return { rows, byDate, backgrounds, loading, error, clearError: () => setError(null), saveDay, setDone }
 }
 
 function messageOf(e: unknown): string {

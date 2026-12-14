@@ -1,5 +1,6 @@
-import type { CalendarEntry } from '../api/calendarApi'
+import type { CalendarEntry, CalendarSettings } from '../api/calendarApi'
 import { cellBackground } from '../lib/colors'
+import { arrangeEntries } from '../lib/entries'
 import { EntryItem } from './EntryItem'
 
 interface Props {
@@ -12,14 +13,17 @@ interface Props {
   solarTerms: string[] // 24절기 이름 (색은 그대로, 옅게)
   lunar?: string // 음력 ("10.23")
   backgroundColor: string | null // 날짜 칸 배경색 (없으면 기본)
-  entries: CalendarEntry[]
+  entries: CalendarEntry[] // 그날 전체 (적은 순서). 숨기기·정렬은 설정에 따라 여기서 한다
+  settings: CalendarSettings
+  onToggleDone: (entry: CalendarEntry) => void
   /** 더블클릭 → 팝업 열기. 팝업을 이 칸 위치에 띄우려고 칸의 화면 좌표를 넘긴다 */
   onOpen: (anchor: DOMRect) => void
 }
 
-/** 달력의 날짜 칸 하나 (보기 전용). 더블클릭하면 그날 목록 편집 팝업이 열린다 */
+/** 달력의 날짜 칸 하나. 더블클릭하면 그날 목록 편집 팝업이 열린다 */
 export function DayCell(props: Props) {
-  const { date, inMonth, isToday, isEditing, monthLabel, holidays, solarTerms, lunar, backgroundColor, entries, onOpen } = props
+  const { date, inMonth, isToday, isEditing, monthLabel, holidays, solarTerms, lunar, backgroundColor, entries, settings, onToggleDone, onOpen } = props
+  const { cellStyle, cellDisplay, cellBehavior } = settings
   const day = date.getDay()
 
   const classes = [
@@ -52,8 +56,16 @@ export function DayCell(props: Props) {
         )}
       </div>
       <ul className="entries">
-        {entries.map((entry, i) => (
-          <EntryItem key={entry.id} number={i + 1} entry={entry} />
+        {arrangeEntries(entries, cellDisplay.showDone, cellBehavior).map((entry, i) => (
+          <EntryItem
+            key={entry.id}
+            number={i + 1}
+            entry={entry}
+            marker={cellStyle.marker}
+            checkbox={cellDisplay.cellCheckbox}
+            doneIcon={cellDisplay.doneIcon}
+            onToggleDone={() => onToggleDone(entry)}
+          />
         ))}
       </ul>
     </div>

@@ -1,6 +1,8 @@
 import { useEffect, useState, type ReactNode } from 'react'
-import type { CalendarSettings, CalendarStyle } from '../api/calendarApi'
+import type { CalendarSettings } from '../api/calendarApi'
+import { CellSettingsTab } from './CellSettingsTab'
 import { AdvancedIcon, CellIcon, FontIcon, LayoutIcon } from './icons'
+import { NumberRow, Section, SettingRow, StyleChoice, ToggleRow } from './settingsParts'
 
 /**
  * 설정 창 (옵션 메뉴 → 설정). 왼쪽 탭 4개 + 오른쪽 탭 내용.
@@ -8,7 +10,8 @@ import { AdvancedIcon, CellIcon, FontIcon, LayoutIcon } from './icons'
  * 탭 구성은 참고 앱을 따른다 (메모, 제품 정보 탭은 필요 없어서 뺐다).
  * 탭 안의 묶음 하나가 서버 설정(CalendarSetting)의 @Embedded 값 하나와 대응한다.
  *   - 캘린더 > 스타일 → layout, 디스플레이 효과 → display, 휴일 표시 → holiday, 음력 및 절기 표시 → lunar
- *   - 나머지 묶음/탭  → 항목이 정해지는 대로 추가
+ *   - 셀 → cellStyle, cellDisplay, cellBehavior, cellSound (CellSettingsTab)
+ *   - 나머지 탭 → 항목이 정해지는 대로 추가
  *
  * 저장 버튼이 없다: 고르는 즉시 화면에 반영하고 서버에 저장한다 (useCalendarSettings).
  * 닫기: ✕ 버튼, Esc, 창 바깥 클릭
@@ -88,6 +91,8 @@ export function SettingsDialog({ settings, error, onChange, onReset, onClose }: 
             )}
             {tabId === 'layout' ? (
               <CalendarTab settings={settings} onChange={onChange} />
+            ) : tabId === 'cell' ? (
+              <CellSettingsTab settings={settings} onChange={onChange} />
             ) : (
               <Section title="준비 중">
                 <p className="settings-empty">이 탭의 항목은 아직 정해지지 않았어요.</p>
@@ -140,25 +145,22 @@ function CalendarTab({ settings, onChange }: { settings: CalendarSettings; onCha
           </StyleChoice>
         </div>
 
-        <SettingRow label="최대 행" hint="한 화면에 보이는 주 수. 더 많으면 스크롤">
-          <select value={maxRows} onChange={(e) => changeLayout({ maxRows: Number(e.target.value) })}>
-            {range(MIN_ROWS, MAX_ROWS).map((n) => (
-              <option key={n} value={n}>
-                {n}
-              </option>
-            ))}
-          </select>
-        </SettingRow>
-
-        <SettingRow label="지나간 주 표시" hint="이번 달을 열 때 오늘보다 몇 주 앞부터 보일지">
-          <select value={pastWeeks} onChange={(e) => changeLayout({ pastWeeks: Number(e.target.value) })}>
-            {range(0, Math.min(MAX_PAST_WEEKS, maxRows - 1)).map((n) => (
-              <option key={n} value={n}>
-                {n}
-              </option>
-            ))}
-          </select>
-        </SettingRow>
+        <NumberRow
+          label="최대 행"
+          hint="한 화면에 보이는 주 수. 더 많으면 스크롤"
+          value={maxRows}
+          min={MIN_ROWS}
+          max={MAX_ROWS}
+          onChange={(n) => changeLayout({ maxRows: n })}
+        />
+        <NumberRow
+          label="지나간 주 표시"
+          hint="이번 달을 열 때 오늘보다 몇 주 앞부터 보일지"
+          value={pastWeeks}
+          min={0}
+          max={Math.min(MAX_PAST_WEEKS, maxRows - 1)}
+          onChange={(n) => changeLayout({ pastWeeks: n })}
+        />
       </Section>
 
       <Section title="디스플레이 효과">
@@ -210,46 +212,6 @@ function CalendarTab({ settings, onChange }: { settings: CalendarSettings; onCha
   )
 }
 
-// ---- 작은 부품 ----
-
-function Section({ title, children }: { title: string; children: ReactNode }) {
-  return (
-    <div className="settings-section">
-      <h3>{title}</h3>
-      {children}
-    </div>
-  )
-}
-
-/** 설정 한 줄: 왼쪽 이름(+설명), 오른쪽 입력 */
-function SettingRow({ label, hint, children }: { label: string; hint?: string; children: ReactNode }) {
-  return (
-    <label className="setting-row">
-      <span>
-        {label}
-        {hint && <small>{hint}</small>}
-      </span>
-      {children}
-    </label>
-  )
-}
-
-/** 켜기/끄기 한 줄 */
-function ToggleRow(props: { label: string; hint?: string; checked: boolean; disabled?: boolean; onChange: (v: boolean) => void }) {
-  const { label, hint, checked, disabled, onChange } = props
-  return (
-    <SettingRow label={label} hint={hint}>
-      <button
-        role="switch"
-        aria-checked={checked}
-        className="switch"
-        disabled={disabled}
-        onClick={() => onChange(!checked)}
-      />
-    </SettingRow>
-  )
-}
-
 /**
  * 투명도 슬라이더. 끄는 동안 화면에는 바로 보여 주고, 서버 저장은 손을 뗄 때 한 번만 (드래그 중 요청 수십 번 방지)
  */
@@ -295,32 +257,6 @@ function TransparencyRow({ value, onChange }: { value: number; onChange: (v: num
   )
 }
 
-interface StyleChoiceProps {
-  value: CalendarStyle
-  selected: CalendarStyle
-  label: string
-  description: string
-  onSelect: (value: CalendarStyle) => void
-  children: ReactNode
-}
-
-/** 보기 방식 카드 (그림 + 이름). 고른 카드는 파란 테두리 */
-function StyleChoice({ value, selected, label, description, onSelect, children }: StyleChoiceProps) {
-  const checked = value === selected
-  return (
-    <button
-      role="radio"
-      aria-checked={checked}
-      className={`style-choice${checked ? ' selected' : ''}`}
-      onClick={() => onSelect(value)}
-      title={description}
-    >
-      {children}
-      <span>{label}</span>
-    </button>
-  )
-}
-
 /** 변동 월 그림: 가운데 그 달 + 위아래로 걸친 앞뒤 달 칸 (옅게) */
 function RollingMonthPicture() {
   return (
@@ -352,8 +288,4 @@ function FullMonthPicture() {
 /** 7열 x 6줄 작은 칸 좌표 */
 function miniGrid() {
   return Array.from({ length: 42 }, (_, i) => ({ x: 4 + (i % 7) * 8.2, y: 3 + Math.floor(i / 7) * 8.5, row: Math.floor(i / 7) }))
-}
-
-function range(from: number, to: number): number[] {
-  return Array.from({ length: to - from + 1 }, (_, i) => from + i)
 }

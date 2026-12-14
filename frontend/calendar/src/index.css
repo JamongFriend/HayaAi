@@ -143,7 +143,7 @@ button {
 .month-grid {
   display: grid;
   grid-template-columns: repeat(7, minmax(0, 1fr));
-  gap: 2px;
+  gap: var(--cell-gap, 2px); /* 설정 > 셀 > 칸 간격 (App.tsx) */
 }
 
 .weekday {
@@ -239,6 +239,9 @@ button {
 
 /* ---- 항목 ---- */
 .entries {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--line-gap, 0); /* 설정 > 셀 > 줄 간격 (App.tsx) */
   margin: 2px 0 0;
   padding: 0;
   list-style: none;
@@ -246,7 +249,7 @@ button {
 
 .entry {
   display: flex;
-  align-items: center;
+  align-items: baseline; /* 내용이 여러 줄이면 번호는 첫 줄에 */
   gap: 4px;
   font-size: 0.8rem;
   line-height: 1.5;
@@ -255,9 +258,24 @@ button {
 
 .entry-content {
   flex: 1;
+  min-width: 0;
+  overflow-wrap: anywhere; /* 띄어쓰기 없는 긴 글자(주소 등)도 칸 안에서 줄바꿈 */
+}
+
+/* 설정 > 셀 > 한 줄로 줄이기 */
+.single-line .entry-content {
   overflow: hidden;
   white-space: nowrap;
   text-overflow: ellipsis;
+}
+
+/* 설정 > 셀 > 칸 높이 자동 맞춤: 최소 높이(--row-min, App.tsx)만 지키고 내용만큼 늘어난다 */
+.month-grid.auto-height {
+  container-type: size; /* 칸에서 달력 영역 높이를 cqh 로 쓸 수 있게 */
+}
+
+.month-grid.auto-height > * {
+  min-height: var(--row-min);
 }
 
 /* 완료: 취소선 + 옅게. 색을 muted 로 바꾸지 않고 투명도만 낮춰서 항목 글자색을 알아볼 수 있게 둔다 */
@@ -271,6 +289,33 @@ button {
   min-width: 1.2em; /* 한 자리·두 자리 번호에서 뒤 내용이 같은 위치에서 시작하도록 */
   color: var(--muted);
   font-variant-numeric: tabular-nums;
+}
+
+.entry-dot,
+.entry-done-icon {
+  flex-shrink: 0;
+  color: var(--muted);
+}
+
+.entry-done-icon {
+  font-weight: 700;
+  color: var(--accent);
+}
+
+/* 완료 체크박스 (달력 칸, 편집 팝업) */
+.entry-check {
+  flex-shrink: 0;
+  align-self: flex-start;
+  width: 1em;
+  height: 1em;
+  margin: 0.25em 0 0;
+  accent-color: var(--accent);
+  cursor: pointer;
+}
+
+.day-editor-line .entry-check {
+  align-self: center;
+  margin: 0;
 }
 
 .hint {
@@ -349,7 +394,7 @@ button {
   line-height: 1.7;
 }
 
-.day-editor-line input {
+.day-editor-line input:not(.entry-check) {
   flex: 1;
   min-width: 0;
   padding: 0;
@@ -360,7 +405,7 @@ button {
   outline: none;
 }
 
-.day-editor-line.done input {
+.day-editor-line.done input:not(.entry-check) {
   opacity: 0.55;
   text-decoration: line-through;
 }

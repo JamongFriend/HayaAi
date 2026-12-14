@@ -33,7 +33,7 @@ public class CalendarSettingController {
 
     @PutMapping
     public CalendarSettingDto update(@RequestBody CalendarSettingDto request) {
-        return CalendarSettingDto.from(service.update(request.toLayoutOptions(), request.toDisplayOptions(), request.toHolidayOptions(), request.toLunarOptions()));
+        return CalendarSettingDto.from(service.update(request.toSetting()));
     }
 
     @DeleteMapping
