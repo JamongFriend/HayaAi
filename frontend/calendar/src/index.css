@@ -316,11 +316,11 @@ button {
   text-decoration: line-through;
 }
 
-/* 편집 팝업: 위에 고정된 반복 항목과 보통 항목 사이의 반투명 선. 보통 항목이 없어도 보인다 (달력 칸에는 선이 없다) */
+/* 편집 팝업: 위에 고정된 반복 항목과 보통 항목 사이의 회색 선. 보통 항목이 없어도 보인다 (달력 칸에는 선이 없다) */
 .day-editor-line.divided {
   margin-bottom: 4px;
   padding-bottom: 4px;
-  border-bottom: 1px solid color-mix(in srgb, var(--text) 25%, transparent);
+  border-bottom: 2px solid #b0b0b0;
 }
 
 .entry-number {
@@ -330,8 +330,8 @@ button {
   font-variant-numeric: tabular-nums;
 }
 
-/* 달력 칸에서는 번호·점도 항목 글꼴 색을 따른다 (편집 창은 흰 바탕이라 그대로) */
-.entry :is(.entry-number, .entry-dot) {
+/* 번호·점도 항목 글꼴 색을 따른다 (달력 칸, 편집 팝업) */
+:is(.entry, .day-editor-line) :is(.entry-number, .entry-dot) {
   color: var(--entry-color, var(--muted));
 }
 
@@ -376,6 +376,13 @@ button {
 }
 
 .day-editor {
+  /* 칸 배경색이나 다크 모드와 상관없이 늘 흰 종이처럼: 이 안에서만 밝은 테마 색을 다시 정한다 */
+  --editor-bg: #ffffff;
+  --text: #1f2933;
+  --muted: #9aa5b1;
+  --line: rgba(31, 41, 51, 0.1);
+  color-scheme: light;
+  color: var(--text);
   position: fixed;
   z-index: 11;
   display: flex;
@@ -434,7 +441,7 @@ button {
   display: flex;
   align-items: center;
   gap: 4px;
-  /* 항목 글꼴을 따르되, 크기와 색은 편집하기 좋은 값으로 고정 (흰 글자색을 고르면 흰 바탕에서 안 보인다) */
+  /* 항목 글꼴과 색을 따르되, 크기는 편집하기 좋은 값으로 고정 */
   font-family: var(--entry-family);
   font-style: var(--entry-style);
   font-weight: var(--entry-weight);
@@ -447,7 +454,7 @@ button {
   min-width: 0;
   padding: 0;
   font: inherit;
-  color: var(--text);
+  color: var(--entry-color, var(--text)); /* 줄마다 고른 색이 있으면 그 색이 먼저 (DayEditor 의 style) */
   background: transparent;
   border: none;
   outline: none;
@@ -1142,7 +1149,7 @@ button {
   padding: 6px 8px;
   font: inherit;
   font-size: 0.9rem;
-  color: var(--text);
+  color: var(--entry-color, var(--text));
   background: var(--editor-bg);
   border: 1px solid var(--line);
   border-radius: 6px;
@@ -1236,6 +1243,7 @@ button {
 }
 
 .recurrence-text {
+  color: var(--entry-color, var(--text));
   display: grid;
   gap: 2px;
   min-width: 0;

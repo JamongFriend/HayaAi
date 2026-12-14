@@ -1,7 +1,7 @@
 import type { CalendarEntry, CalendarSettings } from '../api/calendarApi'
 import { cellBackground } from '../lib/colors'
 import { isRestDay, restDayColor } from '../lib/dates'
-import { arrangeEntries } from '../lib/entries'
+import { arrangeEntries, isRecurring } from '../lib/entries'
 import { EntryItem } from './EntryItem'
 
 interface Props {
@@ -26,6 +26,8 @@ export function DayCell(props: Props) {
   const { date, inMonth, isToday, isEditing, monthLabel, holidays, solarTerms, lunar, backgroundColor, entries, settings, onToggleDone, onOpen } = props
   const { cellStyle, cellDisplay, cellBehavior, restDays } = settings
   const day = date.getDay()
+  const visible = arrangeEntries(entries, cellDisplay.showDone, cellBehavior)
+  const pinnedCount = visible.filter(isRecurring).length // 맨 위의 반복 항목 수. 번호는 그 아래부터 1번
 
   const classes = [
     'day-cell',
@@ -58,10 +60,10 @@ export function DayCell(props: Props) {
         )}
       </div>
       <ul className="entries">
-        {arrangeEntries(entries, cellDisplay.showDone, cellBehavior).map((entry, i) => (
+        {visible.map((entry, i) => (
           <EntryItem
             key={entry.id}
-            number={i + 1}
+            number={i < pinnedCount ? null : i - pinnedCount + 1}
             entry={entry}
             marker={cellStyle.marker}
             checkbox={cellDisplay.cellCheckbox}

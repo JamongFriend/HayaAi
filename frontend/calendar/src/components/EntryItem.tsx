@@ -1,7 +1,7 @@
 import type { CalendarEntry, EntryMarker } from '../api/calendarApi'
 
 interface Props {
-  number: number // 칸에 보이는 순번 (1부터)
+  number: number | null // 칸에 보이는 순번 (1부터), 반복 항목은 번호 없음(null)
   entry: CalendarEntry
   marker: EntryMarker // 앞 표시: 없음 / 번호 / 점
   checkbox: boolean // 완료 체크박스를 보일지
@@ -27,7 +27,7 @@ export function EntryItem({ number, entry, marker, checkbox, doneIcon, onToggleD
           onDoubleClick={(e) => e.stopPropagation()} // 빠르게 두 번 눌러도 편집 팝업이 열리지 않게
         />
       )}
-      {marker === 'NUMBER' && <span className="entry-number">{number}.</span>}
+      {marker === 'NUMBER' && number !== null && <span className="entry-number">{number}.</span>}
       {marker === 'DOT' && <span className="entry-dot" aria-hidden="true">•</span>}
       {/* 체크박스가 이미 완료를 보여 주면 ✓ 는 겹치므로 뺀다 */}
       {doneIcon && entry.done && !checkbox && <span className="entry-done-icon" aria-label="완료">✓</span>}

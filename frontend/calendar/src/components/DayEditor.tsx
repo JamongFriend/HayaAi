@@ -398,7 +398,8 @@ export function DayEditor({ date, entries, backgroundColor, anchor, checkbox, sa
                   onChange={() => updateLine(i, { done: !line.done })}
                 />
               )}
-              <span className="entry-number">{i + 1}.</span>
+              {/* 반복 줄은 번호가 없고, 번호는 그 아래부터 1번 */}
+              {!line.recurring && <span className="entry-number">{i - pinnedCount + 1}.</span>}
               <input
                 ref={(el) => {
                   inputs.current[i] = el
