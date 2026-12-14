@@ -23,6 +23,9 @@ export const desktop = {
   /** 마우스를 누른 채로 부르면, 뗄 때까지 창이 마우스를 따라온다 (Windows 가 처리). 떼면 위치가 저장된다 */
   startMoving: () => invoke<void>('move_window'),
 
+  /** 마우스 위치에 Windows 바탕화면의 우클릭 메뉴를 연다 */
+  openDesktopMenu: () => invoke<void>('open_desktop_menu'),
+
   /** 창 크기 바꾸기. setAdjusting(true) 인 동안에만 된다 */
   startResizing: (direction: ResizeDirection) => getCurrentWindow().startResizeDragging(direction),
 }

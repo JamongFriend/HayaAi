@@ -168,7 +168,7 @@ button {
 .month-grid {
   flex: 1;
   min-height: 0;
-  overflow-y: auto; /* 줄이 많은 달(8줄)은 칸 최소 높이를 지키고 스크롤 */
+  overflow: hidden; /* 줄 높이를 창에 맞춰 나누므로 달력 전체는 스크롤하지 않는다 */
   /* 줄 수는 달마다 달라서 grid-template-rows 는 App.tsx 에서 지정 */
 }
 
@@ -189,7 +189,8 @@ button {
   padding: 4px 6px;
   background: var(--panel);
   border: 1px solid var(--tile-edge);
-  overflow-y: auto;
+  overflow-y: auto; /* 칸보다 항목이 많은 날만 그 칸 안에서 스크롤 */
+  scrollbar-width: thin;
   cursor: default;
 }
 
@@ -299,15 +300,6 @@ button {
   overflow: hidden;
   white-space: nowrap;
   text-overflow: ellipsis;
-}
-
-/* 설정 > 셀 > 칸 높이 자동 맞춤: 최소 높이(--row-min, App.tsx)만 지키고 내용만큼 늘어난다 */
-.month-grid.auto-height {
-  container-type: size; /* 칸에서 달력 영역 높이를 cqh 로 쓸 수 있게 */
-}
-
-.month-grid.auto-height > * {
-  min-height: var(--row-min);
 }
 
 /* 완료: 취소선 + 옅게. 색을 muted 로 바꾸지 않고 투명도만 낮춰서 항목 글자색을 알아볼 수 있게 둔다 */
@@ -1317,11 +1309,26 @@ button {
 
 .window-edge {
   position: absolute;
+  display: grid;
+  place-items: center;
 }
 
-.window-edge:is(.North, .South) { left: 0; right: 0; height: 12px; cursor: ns-resize; }
-.window-edge:is(.East, .West) { top: 0; bottom: 0; width: 12px; cursor: ew-resize; }
-.window-edge:is(.NorthEast, .NorthWest, .SouthEast, .SouthWest) { width: 20px; height: 20px; }
+/* 잡는 곳 표시: 변에는 막대, 모서리에는 네모 */
+.window-edge::after {
+  content: '';
+  border: 2px solid var(--accent);
+  border-radius: 4px;
+  background: #fff;
+}
+
+.window-edge:is(.North, .South)::after { width: 56px; height: 10px; }
+.window-edge:is(.East, .West)::after { width: 10px; height: 56px; }
+.window-edge:is(.NorthEast, .NorthWest, .SouthEast, .SouthWest)::after { width: 16px; height: 16px; }
+.window-edge:hover::after { background: var(--accent); }
+
+.window-edge:is(.North, .South) { left: 0; right: 0; height: 16px; cursor: ns-resize; }
+.window-edge:is(.East, .West) { top: 0; bottom: 0; width: 16px; cursor: ew-resize; }
+.window-edge:is(.NorthEast, .NorthWest, .SouthEast, .SouthWest) { width: 24px; height: 24px; }
 .window-edge:is(.North, .NorthEast, .NorthWest) { top: 0; }
 .window-edge:is(.South, .SouthEast, .SouthWest) { bottom: 0; }
 .window-edge:is(.East, .NorthEast, .SouthEast) { right: 0; }

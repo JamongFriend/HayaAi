@@ -7,6 +7,7 @@
   "remote": { "urls": ["http://127.0.0.1:18080/*"] },
   "permissions": [
     "allow-move-window",
+    "allow-open-desktop-menu",
     "allow-set-adjusting",
     "allow-hide-window",
     "allow-quit",

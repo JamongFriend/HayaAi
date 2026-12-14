@@ -1,4 +1,4 @@
-import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties } from 'react'
+import { useEffect, useState } from 'react'
 import { DayCell } from './components/DayCell'
 import { DayEditor } from './components/DayEditor'
 import { NextIcon, OptionsIcon, PrevIcon, WindowIcon } from './components/icons'
@@ -11,16 +11,10 @@ import { useCalendarEntries } from './hooks/useCalendarEntries'
 import { useCalendarSettings } from './hooks/useCalendarSettings'
 import { useDayInfo } from './hooks/useDayInfo'
 import { useToday } from './hooks/useToday'
-import { addDays, addMonths, DAYS_OF_WEEK, formatFullDate, restDayColor, startOfMonth, startOfWeek, toIsoDate, WEEKDAY_NAMES, weekNumber, type WeekRow } from './lib/dates'
+import { addMonths, DAYS_OF_WEEK, formatFullDate, restDayColor, startOfMonth, toIsoDate, WEEKDAY_NAMES, weekNumber } from './lib/dates'
 import { useShortcut } from './lib/shortcuts'
 import { playSound } from './lib/sounds'
 import { themeVars } from './lib/theme'
-
-/** date 이후의 날이 처음 나오는 줄 번호 (줄은 시간 순서로 놓여 있다) */
-function firstRowFrom(rows: WeekRow[], date: Date): number {
-  const index = rows.findIndex((row) => row.some((d) => d !== null && d >= date))
-  return Math.max(index, 0)
-}
 
 /** 팝업이 열린 날짜와, 팝업을 띄울 날짜 칸의 화면 위치 */
 interface Editing {
@@ -32,8 +26,7 @@ interface Editing {
 export default function App() {
   const [month, setMonth] = useState(() => startOfMonth(new Date()))
   const { settings, error: settingsError, save: saveSettings, saveSoon: saveSettingsSoon, reset: resetSettings } = useCalendarSettings()
-  const { maxRows, pastWeeks } = settings.layout
-  const { display, cellStyle, cellDisplay, cellBehavior, week, restDays, shortcuts } = settings
+  const { display, cellDisplay, cellBehavior, week, restDays, shortcuts } = settings
   const { rows, byDate, backgrounds, loading, error, clearError, reload, saveDay, saveRecurrence, setDone } = useCalendarEntries(
     month,
     settings.layout.style,
@@ -80,42 +73,11 @@ export default function App() {
   )
 
   /*
-   * 지나간 주 표시: 이번 달을 볼 때, 오늘이 있는 주보다 pastWeeks 주 앞의 줄이 맨 위에 오게 스크롤한다.
-   * 다른 달이면 맨 위부터. 줄이 최대 행 이하라 스크롤할 게 없으면 브라우저가 0 으로 맞춘다.
-   * 그리기 직후(화면에 보이기 전) 스크롤해야 위에서 아래로 튀는 게 안 보여서 useLayoutEffect.
+   * 모든 줄이 늘 창 높이에 맞게 들어간다 (스크롤 없음). 창 크기나 줄 수가 바뀌면 브라우저가 알아서 다시 나눈다.
+   * 기본: 똑같이 나눈다. minmax 의 0 이 없으면 내용이 많은 줄이 늘어나 창을 넘친다.
+   * 칸 높이 자동 맞춤: 똑같이 나눈 높이의 60%는 지키고, 남는 높이를 내용이 많은 줄부터 준다.
    */
-  const gridRef = useRef<HTMLDivElement>(null)
-  // 칸 높이 자동 맞춤이면 항목을 불러온 뒤 높이가 바뀌므로 그때 한 번 더 맞춘다 (하루 저장은 loading 이 안 바뀌어 스크롤이 튀지 않는다)
-  const heightsPending = cellBehavior.autoHeight && loading
-  useLayoutEffect(() => {
-    const grid = gridRef.current
-    if (!grid) return
-    const top = viewingOtherMonth ? 0 : firstRowFrom(rows, addDays(startOfWeek(todayDate, week.startDay), -7 * pastWeeks))
-    // 칸 높이 자동 맞춤이면 줄마다 높이가 다르다 → 계산하지 않고 그 줄 첫 칸의 실제 위치를 쓴다
-    const cellsPerRow = grid.children.length / rows.length
-    const first = grid.children[0] as HTMLElement
-    const target = grid.children[top * cellsPerRow] as HTMLElement
-    grid.scrollTop = target.offsetTop - first.offsetTop
-  }, [rows, todayDate, week.startDay, pastWeeks, maxRows, viewingOtherMonth, cellBehavior.autoHeight, heightsPending])
-
-  /*
-   * 최대 행: 한 화면에 maxRows 줄이 들어가는 높이로 줄을 고정하고, 넘치는 줄은 스크롤.
-   * 줄이 그보다 적으면(전체 월 4~5줄 등) 남는 높이를 나눠 채운다.
-   *
-   * 칸 높이 자동 맞춤: 위 높이를 "최소"로 삼고 내용이 많은 줄만 늘어난다.
-   * 줄(track)에는 "최소 N%, 넘치면 내용만큼"을 적을 수 없어서, 최소 높이는 칸의 min-height(--row-min)로 준다.
-   * cqh = 달력 영역 높이의 1% (index.css 의 .auto-height 가 기준 영역으로 지정)
-   */
-  const rowCount = rows.length
-  const rowHeight = (full: string) => {
-    const visible = Math.min(rowCount, maxRows)
-    return `max(60px, calc((${full} - ${(visible - 1) * cellStyle.cellGap}px) / ${visible}))`
-  }
-  const gridStyle = (
-    cellBehavior.autoHeight
-      ? { gridTemplateRows: `repeat(${rowCount}, max-content)`, '--row-min': rowHeight('100cqh') }
-      : { gridTemplateRows: `repeat(${rowCount}, ${rowHeight('100%')})` }
-  ) as CSSProperties
+  const rowHeight = cellBehavior.autoHeight ? `minmax(${60 / rows.length}%, auto)` : 'minmax(0, 1fr)'
 
   return (
     <div
@@ -207,7 +169,7 @@ export default function App() {
       </div>
 
       {/* 계단 모양 달력 (lib/dates.ts monthRows): 달마다 블록이 끊기고, 빈칸(null)은 배경이 비친다 */}
-      <div className={`month-grid${cellBehavior.autoHeight ? ' auto-height' : ''}`} ref={gridRef} style={gridStyle}>
+      <div className="month-grid" style={{ gridTemplateRows: `repeat(${rows.length}, ${rowHeight})` }}>
         {rows.map((row, r) => [
           display.weekNumbers && (
             <div key={`week-${r}`} className="week-number">

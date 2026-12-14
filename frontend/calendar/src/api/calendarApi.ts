@@ -107,8 +107,8 @@ export interface Shortcut {
 export interface CalendarSettings {
   layout: {
     style: CalendarStyle
-    maxRows: number // 한 화면에 보이는 줄(주) 수, 더 많으면 스크롤
-    pastWeeks: number // 이번 달을 열 때 오늘이 있는 주보다 몇 주 앞부터 보일지
+    maxRows: number // 화면에서 안 씀: 스크롤을 없애고 모든 줄을 창에 맞춘다. 서버에는 남아 있어 받은 값을 그대로 돌려준다
+    pastWeeks: number // 화면에서 안 씀 (위와 같음)
   }
   display: {
     monthGap: boolean // 달이 바뀌는 곳에서 줄을 끊기 (계단 모양)

@@ -118,7 +118,7 @@ export function CellSettingsTab({ settings, onChange }: Props) {
         />
         <ToggleRow
           label="칸 높이 자동 맞춤"
-          hint="항목이 많은 주는 칸을 늘려서 다 보여요"
+          hint="항목이 많은 주는 높게, 적은 주는 낮게"
           checked={cellBehavior.autoHeight}
           onChange={(v) => changeBehavior({ autoHeight: v })}
         />
