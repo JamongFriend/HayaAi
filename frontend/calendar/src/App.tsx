@@ -1,7 +1,8 @@
 import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties } from 'react'
 import { DayCell } from './components/DayCell'
 import { DayEditor } from './components/DayEditor'
-import { NextIcon, OptionsIcon, PrevIcon } from './components/icons'
+import { NextIcon, OptionsIcon, PrevIcon, WindowIcon } from './components/icons'
+import { desktop, isDesktop } from './lib/desktop'
 import { OptionsMenu } from './components/OptionsMenu'
 import { RecurrenceListDialog } from './components/RecurrenceListDialog'
 import { SettingsDialog } from './components/SettingsDialog'
@@ -156,6 +157,16 @@ export default function App() {
           <button className="icon-button" onClick={() => setMonth((m) => addMonths(m, 1))} aria-label="다음 달" title="다음 달">
             <NextIcon />
           </button>
+          {isDesktop && (
+            <button
+              className="icon-button move-button"
+              onMouseDown={(e) => e.button === 0 && void desktop.startMoving()}
+              aria-label="창 이동"
+              title="누른 채로 끌어서 창 옮기기"
+            >
+              <WindowIcon />
+            </button>
+          )}
           <button
             className={`icon-button${optionsOpen ? ' active' : ''}`}
             onClick={() => setOptionsOpen((open) => !open)}

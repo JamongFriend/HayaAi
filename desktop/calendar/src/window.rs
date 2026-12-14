@@ -1,13 +1,38 @@
 //! 바탕화면에 붙어 있는 창: 보이기/숨기기, 위치·크기 바꾸기, 트레이 아이콘.
 
+use std::time::Duration;
 use tauri::menu::{Menu, MenuItem};
 use tauri::tray::{MouseButton, MouseButtonState, TrayIconBuilder, TrayIconEvent};
 use tauri::{App, AppHandle, Manager, WebviewWindow};
 use tauri_plugin_window_state::{AppHandleExt, StateFlags};
+use windows::Win32::UI::Input::KeyboardAndMouse::{GetAsyncKeyState, VK_LBUTTON};
 use windows::Win32::UI::WindowsAndMessaging::GetForegroundWindow;
 
 /// 기억할 것은 위치와 크기뿐. 숨긴 채로 끝내도 다음에는 보이게 켜진다
 pub const REMEMBERED: StateFlags = StateFlags::POSITION.union(StateFlags::SIZE);
+
+/// 창 옮기기 (머리글의 이동 버튼). 마우스를 누른 채로 부르면 뗄 때까지 창이 따라온다.
+#[tauri::command]
+pub fn move_window(app: AppHandle, window: WebviewWindow) -> Result<(), String> {
+    window.start_dragging().map_err(|e| e.to_string())?;
+    // start_dragging 은 시작만 시키고 바로 돌아온다. 마우스를 뗄 때까지 기다렸다가 위치를 저장한다
+    std::thread::spawn(move || {
+        while left_button_down() {
+            std::thread::sleep(Duration::from_millis(100));
+        }
+        // 저장은 창을 다루는 메인 스레드에서. 끌기가 완전히 끝난 다음 차례에 실행된다
+        let handle = app.clone();
+        let _ = app.run_on_main_thread(move || {
+            let _ = handle.save_window_state(REMEMBERED);
+        });
+    });
+    Ok(())
+}
+
+fn left_button_down() -> bool {
+    // SAFETY: 키 번호를 주고 상태 값만 돌려받는다. 최상위 비트가 1(음수)이면 눌려 있는 것
+    unsafe { GetAsyncKeyState(VK_LBUTTON.0.into()) < 0 }
+}
 
 /// 위치·크기 바꾸기를 시작하고 끝낸다 (옵션 메뉴 > 창 위치·크기).
 /// 평소에는 크기가 고정되고 다른 창 뒤에 있다. 바꾸는 동안만 앞으로 나온다.

@@ -1276,6 +1276,10 @@ button {
   background: var(--panel);
 }
 
+.move-button {
+  cursor: move;
+}
+
 .desktop .hint {
   display: none;
 }

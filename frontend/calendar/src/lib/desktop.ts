@@ -20,7 +20,9 @@ export const desktop = {
   /** 캘린더와 서버를 끝낸다 */
   quit: () => invoke<void>('quit'),
 
-  /** 마우스를 누른 채로 부르면, 뗄 때까지 창이 마우스를 따라온다 (Windows 가 처리) */
-  startMoving: () => getCurrentWindow().startDragging(),
+  /** 마우스를 누른 채로 부르면, 뗄 때까지 창이 마우스를 따라온다 (Windows 가 처리). 떼면 위치가 저장된다 */
+  startMoving: () => invoke<void>('move_window'),
+
+  /** 창 크기 바꾸기. setAdjusting(true) 인 동안에만 된다 */
   startResizing: (direction: ResizeDirection) => getCurrentWindow().startResizeDragging(direction),
 }

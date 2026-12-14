@@ -29,7 +29,7 @@ fn main() {
         }))
         // 창을 만들 때 지난 위치와 크기를 되살린다
         .plugin(tauri_plugin_window_state::Builder::new().with_state_flags(window::REMEMBERED).build())
-        .invoke_handler(tauri::generate_handler![window::set_adjusting, window::hide_window, window::quit])
+        .invoke_handler(tauri::generate_handler![window::move_window, window::set_adjusting, window::hide_window, window::quit])
         .on_window_event(|window, event| match event {
             WindowEvent::Focused(false) => window::return_to_bottom(window),
             // Alt+F4 를 실수로 눌러도 꺼지지 않게 숨기기만 한다. 끝내기는 옵션 메뉴나 트레이의 "종료"

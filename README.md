@@ -203,7 +203,7 @@ npm run dev      # http://localhost:5173 (/api 는 8080 으로 전달)
 ```powershell
 .\gradlew.bat :app-calendar:desktopRun
 ```
-[Rust](https://rustup.rs)와 Visual Studio C++ 빌드 도구가 필요합니다. 창(`desktop/calendar`, Tauri)이 서버를 함께 켜고, 옵션 메뉴나 트레이 아이콘의 "종료"를 누르면 서버도 끝납니다. 창은 투명하고 늘 다른 창 뒤에 있으며, 위치와 크기는 옵션 메뉴의 "창 위치·크기"에서 바꿉니다.
+[Rust](https://rustup.rs)와 Visual Studio C++ 빌드 도구가 필요합니다. 창(`desktop/calendar`, Tauri)이 서버를 함께 켜고, 옵션 메뉴나 트레이 아이콘의 "종료"를 누르면 서버도 끝납니다. 창은 투명하고 늘 다른 창 뒤에 있으며, 머리글의 이동 버튼을 끌어서 옮기고, 크기는 옵션 메뉴의 "창 위치·크기"에서 바꿉니다.
 
 ### 다른 캐릭터로 바꾸기
 1. `assistant/src/main/resources/personas/hayasaka-ai.yml`을 복사해서 같은 폴더에 `my-character.yml`을 만듭니다.
