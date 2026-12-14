@@ -3,6 +3,7 @@ import { DayCell } from './components/DayCell'
 import { DayEditor } from './components/DayEditor'
 import { NextIcon, OptionsIcon, PrevIcon } from './components/icons'
 import { OptionsMenu } from './components/OptionsMenu'
+import { RecurrenceListDialog } from './components/RecurrenceListDialog'
 import { SettingsDialog } from './components/SettingsDialog'
 import { useCalendarEntries } from './hooks/useCalendarEntries'
 import { useCalendarSettings } from './hooks/useCalendarSettings'
@@ -31,7 +32,7 @@ export default function App() {
   const { settings, error: settingsError, save: saveSettings, saveSoon: saveSettingsSoon, reset: resetSettings } = useCalendarSettings()
   const { maxRows, pastWeeks } = settings.layout
   const { display, cellStyle, cellDisplay, cellBehavior, week, restDays, shortcuts } = settings
-  const { rows, byDate, backgrounds, loading, error, clearError, saveDay, setDone } = useCalendarEntries(
+  const { rows, byDate, backgrounds, loading, error, clearError, reload, saveDay, saveRecurrence, setDone } = useCalendarEntries(
     month,
     settings.layout.style,
     display.monthGap,
@@ -68,6 +69,7 @@ export default function App() {
   const [editing, setEditing] = useState<Editing | null>(null)
   const [optionsOpen, setOptionsOpen] = useState(false)
   const [settingsOpen, setSettingsOpen] = useState(false)
+  const [recurrencesOpen, setRecurrencesOpen] = useState(false)
 
   // 설정 창이 열려 있으면 쉰다 (거기서 새 단축키를 누르는 중일 수 있다)
   useShortcut({ ...shortcuts.toggleDone, enabled: shortcuts.toggleDone.enabled && !settingsOpen }, () =>
@@ -165,6 +167,7 @@ export default function App() {
             <OptionsMenu
               month={month}
               onJump={setMonth}
+              onOpenRecurrences={() => setRecurrencesOpen(true)}
               onOpenSettings={() => setSettingsOpen(true)}
               onClose={() => setOptionsOpen(false)}
             />
@@ -249,6 +252,10 @@ export default function App() {
         />
       )}
 
+      {recurrencesOpen && (
+        <RecurrenceListDialog onEntriesChanged={() => void reload()} onClose={() => setRecurrencesOpen(false)} />
+      )}
+
       {editing && (
         <DayEditor
           key={editing.date} // 다른 날짜를 열면 편집 상태를 새로 만든다
@@ -260,10 +267,11 @@ export default function App() {
           saveShortcut={shortcuts.saveEdit}
           error={error}
           onSave={async (input) => {
-            const ok = await saveDay(editing.date, input)
-            if (ok) playSound(settings.cellSound.editSaved)
-            return ok
+            const saved = await saveDay(editing.date, input)
+            if (saved) playSound(settings.cellSound.editSaved)
+            return saved
           }}
+          onSaveRecurrence={saveRecurrence}
           onClose={() => {
             clearError()
             setEditing(null)

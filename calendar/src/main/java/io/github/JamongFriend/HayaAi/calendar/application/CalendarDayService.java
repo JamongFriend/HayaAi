@@ -39,8 +39,10 @@ public class CalendarDayService {
     /** 하루의 모습 (배경색 + 목록) */
     public DaySnapshot findDay(LocalDate date) {
         CalendarEntryService.requireDate(date);
+        // 목록을 먼저 읽는다: 그때 만들어지는 반복 항목은, 이 트랜잭션이 DB 를 읽기 시작하기 전에 커밋돼야 보인다
+        List<CalendarEntry> entries = entryService.findByDate(date);
         String background = dayRepository.findById(date).map(CalendarDay::getBackgroundColor).orElse(null);
-        return new DaySnapshot(date, background, entryService.findByDate(date));
+        return new DaySnapshot(date, background, entries);
     }
 
     /**

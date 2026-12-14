@@ -316,6 +316,13 @@ button {
   text-decoration: line-through;
 }
 
+/* 편집 팝업: 위에 고정된 반복 항목과 보통 항목 사이의 반투명 선. 보통 항목이 없어도 보인다 (달력 칸에는 선이 없다) */
+.day-editor-line.divided {
+  margin-bottom: 4px;
+  padding-bottom: 4px;
+  border-bottom: 1px solid color-mix(in srgb, var(--text) 25%, transparent);
+}
+
 .entry-number {
   flex-shrink: 0;
   min-width: 1.2em; /* 한 자리·두 자리 번호에서 뒤 내용이 같은 위치에서 시작하도록 */
@@ -1099,4 +1106,150 @@ button {
 .shortcut-keys.recording {
   border-color: var(--accent);
   color: var(--accent);
+}
+
+/* ---- 반복 창 (편집 팝업 > 반복) ---- */
+.recurrence-dialog {
+  display: flex;
+  flex-direction: column;
+  width: min(380px, calc(100vw - 32px));
+  max-height: calc(100vh - 32px);
+  overflow: hidden;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: var(--editor-bg);
+  box-shadow: 0 12px 40px rgba(0, 0, 0, 0.25);
+}
+
+.recurrence-body {
+  padding: 14px 16px 0;
+  overflow-y: auto;
+}
+
+.recurrence-dialog .setting-row :is(select, input[type='number'], input[type='date']) {
+  width: 190px;
+  padding: 3px 6px;
+  font: inherit;
+  color: var(--text);
+  background: var(--editor-bg);
+  border: 1px solid var(--line);
+  border-radius: 6px;
+}
+
+.recurrence-content {
+  width: 100%;
+  margin: 8px 0;
+  padding: 6px 8px;
+  font: inherit;
+  font-size: 0.9rem;
+  color: var(--text);
+  background: var(--editor-bg);
+  border: 1px solid var(--line);
+  border-radius: 6px;
+}
+
+.recurrence-note {
+  margin: 0 0 12px;
+  font-size: 0.75rem;
+  color: var(--muted);
+}
+
+.recurrence-footer {
+  display: flex;
+  justify-content: flex-end;
+  gap: 8px;
+  padding: 10px 16px;
+  border-top: 1px solid var(--line);
+}
+
+.recurrence-stop {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  margin-right: auto;
+  font-size: 0.8rem;
+  color: var(--danger);
+}
+
+.dialog-button {
+  padding: 5px 18px;
+  font-size: 0.85rem;
+  border: 1px solid var(--line);
+  border-radius: 6px;
+}
+
+.dialog-button.primary {
+  color: #fff;
+  background: var(--accent);
+  border-color: var(--accent);
+}
+
+.dialog-button:disabled {
+  opacity: 0.5;
+  cursor: default;
+}
+
+/* ---- 반복 일정 창 (옵션 메뉴 > 반복 일정) ---- */
+.recurrence-list-dialog {
+  display: flex;
+  flex-direction: column;
+  width: min(560px, calc(100vw - 32px));
+  height: min(480px, calc(100vh - 32px));
+  overflow: hidden;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: var(--editor-bg);
+  box-shadow: 0 12px 40px rgba(0, 0, 0, 0.25);
+}
+.recurrence-list-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 12px;
+}
+
+.recurrence-list-header small,
+.recurrence-text small {
+  font-size: 0.75rem;
+  color: var(--muted);
+}
+
+.recurrence-list-header button {
+  flex-shrink: 0;
+}
+
+.recurrence-list {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.recurrence-item {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 10px 4px;
+  font-size: 0.9rem;
+  border-top: 1px solid var(--line);
+}
+
+.recurrence-text {
+  display: grid;
+  gap: 2px;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.recurrence-actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-shrink: 0;
+}
+
+.recurrence-actions .dialog-button {
+  padding: 3px 12px;
+  font-size: 0.8rem;
 }

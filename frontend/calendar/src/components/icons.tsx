@@ -48,6 +48,15 @@ export const RepeatIcon = () => (
   </Svg>
 )
 
+/** 삭제: 휴지통 */
+export const TrashIcon = () => (
+  <Svg>
+    <path d="M5 7h14" />
+    <path d="M9 7V4h6v3" />
+    <path d="M7 7l1 13h8l1-13" />
+  </Svg>
+)
+
 /** 알림: 종 */
 export const AlarmIcon = () => (
   <Svg>

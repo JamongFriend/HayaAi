@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useState } from 'react'
-import { ApiError, calendarApi, type CalendarEntry, type CalendarStyle, type DayInput, type DayOfWeek } from '../api/calendarApi'
+import { calendarApi, errorMessage, type CalendarEntry, type CalendarStyle, type Day, type DayInput, type DayOfWeek, type RecurrenceInput } from '../api/calendarApi'
 import { monthRows, toIsoDate } from '../lib/dates'
 
 /**
@@ -27,7 +27,7 @@ export function useCalendarEntries(month: Date, style: CalendarStyle, monthGap: 
       setBackgrounds(new Map(styles.flatMap((s): [string, string][] => (s.backgroundColor ? [[s.date, s.backgroundColor]] : []))))
       setError(null)
     } catch (e) {
-      setError(messageOf(e))
+      setError(errorMessage(e))
     } finally {
       setLoading(false)
     }
@@ -50,9 +50,9 @@ export function useCalendarEntries(month: Date, style: CalendarStyle, monthGap: 
 
   /**
    * 하루 저장. 성공하면 그날 항목과 배경색만 서버 응답으로 갈아 끼운다 (한 달 전체를 다시 불러오지 않음).
-   * 실패하면 오류 메시지를 띄우고 false → 팝업은 열어 둔 채 쓴 내용을 보존한다.
+   * 실패하면 오류 메시지를 띄우고 null → 팝업은 열어 둔 채 쓴 내용을 보존한다.
    */
-  async function saveDay(date: string, input: DayInput): Promise<boolean> {
+  async function saveDay(date: string, input: DayInput): Promise<Day | null> {
     try {
       const saved = await calendarApi.saveDay(date, input)
       setEntries((prev) => [...prev.filter((e) => e.date !== date), ...saved.entries])
@@ -63,11 +63,24 @@ export function useCalendarEntries(month: Date, style: CalendarStyle, monthGap: 
         return next
       })
       setError(null)
-      return true
+      return saved
     } catch (e) {
-      setError(messageOf(e))
+      setError(errorMessage(e))
+      return null
+    }
+  }
+
+  /** 반복 걸기/바꾸기 (input), 끝내기 (null). 여러 날이 한꺼번에 바뀌므로 화면 전체를 다시 불러온다 */
+  async function saveRecurrence(id: number, input: RecurrenceInput | null): Promise<boolean> {
+    try {
+      if (input) await calendarApi.repeat(id, input)
+      else await calendarApi.stopRepeat(id)
+    } catch (e) {
+      setError(errorMessage(e))
       return false
     }
+    await reload()
+    return true
   }
 
   /** 항목 하나의 완료만 바꾼다 (달력 칸의 체크박스). 성공하면 서버가 돌려준 항목으로 갈아 끼운다 */
@@ -77,14 +90,9 @@ export function useCalendarEntries(month: Date, style: CalendarStyle, monthGap: 
       setEntries((prev) => prev.map((e) => (e.id === id ? saved : e)))
       setError(null)
     } catch (e) {
-      setError(messageOf(e))
+      setError(errorMessage(e))
     }
   }
 
-  return { rows, byDate, backgrounds, loading, error, clearError: () => setError(null), saveDay, setDone }
-}
-
-function messageOf(e: unknown): string {
-  if (e instanceof ApiError) return e.message
-  return '알 수 없는 오류가 발생했어요.'
+  return { rows, byDate, backgrounds, loading, error, clearError: () => setError(null), reload, saveDay, saveRecurrence, setDone }
 }

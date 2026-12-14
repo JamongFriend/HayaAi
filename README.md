@@ -91,7 +91,7 @@ calendar/src/main/java/io/github/JamongFriend/HayaAi/calendar
 ├─ presentation/dto/                        요청·응답 DTO (엔티티를 API로 직접 노출하지 않음)
 ├─ application/CalendarEntryService.java    조회(날짜·기간·미완료), 추가, 완료/취소, 수정, 삭제
 ├─ domain/entry/                            캘린더 항목 엔티티, 내용에서 시각 읽기
-├─ domain/{day,setting,specialday,lunar}/   날짜 꾸밈, 캘린더 설정, 공휴일·절기, 음력
+├─ domain/{day,recurrence,setting,specialday,lunar}/   날짜 꾸밈, 반복 규칙, 캘린더 설정, 공휴일·절기, 음력
 ├─ domain/common/                           여러 기능이 함께 쓰는 값 규칙 (색 값)
 └─ infrastructure/CalendarEntryRepository   JPA 리포지토리 (날짜 → 시각 → 등록 순 정렬)
 
@@ -111,6 +111,8 @@ frontend/calendar/                          캘린더 화면 (React + TypeScript
 | PUT | `/api/entries/{id}` | 날짜·시각·내용 수정 |
 | PUT / DELETE | `/api/entries/{id}/done` | 완료 체크 / 해제 (멱등) |
 | DELETE | `/api/entries/{id}` | 삭제 → 204 |
+| GET / PUT / DELETE | `/api/entries/{id}/recurrence` | 반복 조회 / 걸기·이후 모두 수정 / 이후 모두 삭제 |
+| GET / POST | `/api/recurrences` | 남은 반복 일정 전체 / 시작 날짜를 정해 새로 만들기 |
 
 요청 예: `{"date": "2026-12-10", "time": "15:00", "content": "팀 회의"}` (시각 없는 할 일은 `time` 생략)
 

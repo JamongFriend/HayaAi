@@ -1,4 +1,5 @@
-import type { ReactNode } from 'react'
+import { useState, type ReactNode } from 'react'
+import { Popover } from './Popover'
 
 /** 설정 창의 탭들이 함께 쓰는 작은 부품 */
 
@@ -88,4 +89,42 @@ export function StyleChoice<T extends string>({ value, selected, label, descript
       <span>{label}</span>
     </button>
   )
+}
+
+interface PopoverRowProps {
+  label: string
+  hint?: string
+  button: ReactNode
+  children: (close: () => void) => ReactNode
+}
+
+/** 설정 한 줄 + 누르면 아래에 뜨는 창 */
+export function PopoverRow({ label, hint, button, children }: PopoverRowProps) {
+  const [anchor, setAnchor] = useState<DOMRect | null>(null)
+  const close = () => setAnchor(null)
+  return (
+    <SettingRow label={label} hint={hint}>
+      <button
+        type="button"
+        className="popover-button"
+        aria-haspopup="dialog"
+        aria-expanded={anchor !== null}
+        aria-label={`${label} 고르기`}
+        onClick={(e) => setAnchor(e.currentTarget.getBoundingClientRect())}
+      >
+        {button}
+        <span aria-hidden="true">▾</span>
+      </button>
+      {anchor && (
+        <Popover anchor={anchor} label={label} onClose={close}>
+          {children(close)}
+        </Popover>
+      )}
+    </SettingRow>
+  )
+}
+
+/** 지금 색. 기본색이면 사선 칸 (색 고르기의 "없음"과 같은 모양) */
+export function ColorChip({ color }: { color: string | null }) {
+  return <span className={`color-chip${color ? '' : ' none'}`} style={color ? { background: color } : undefined} title={color ?? '기본색'} />
 }

@@ -59,7 +59,7 @@ public class CalendarTools implements AssistantTool {
         return handle(() -> format(calendarEntryService.findBetween(parseDate(from), parseDate(to))));
     }
 
-    @Tool(description = "아직 완료하지 않은 캘린더 항목 전체를 날짜 순서로 조회한다. 지난 날짜의 미완료 항목도 포함된다. 오늘의 브리핑, '뭐 남았어?' 같은 질문에 사용한다.")
+    @Tool(description = "아직 완료하지 않은 캘린더 항목 전체를 날짜 순서로 조회한다. 지난 날짜의 미완료 항목도 포함된다. 매주 하는 일 같은 반복 항목은 오늘까지만 나온다. 오늘의 브리핑, '뭐 남았어?' 같은 질문에 사용한다.")
     public String listPendingEntries() {
         return handle(() -> format(calendarEntryService.findPending()));
     }

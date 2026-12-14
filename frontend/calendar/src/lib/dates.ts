@@ -13,6 +13,12 @@ export function toIsoDate(d: Date): string {
   return `${y}-${m}-${day}`
 }
 
+/** 'yyyy-MM-dd' → 그날 0시 (이 PC 시간대). new Date(iso) 는 UTC 0시로 읽어서 쓰지 않는다 */
+export function parseIsoDate(iso: string): Date {
+  const [y, m, d] = iso.split('-').map(Number)
+  return new Date(y, m - 1, d)
+}
+
 export function addDays(d: Date, days: number): Date {
   return new Date(d.getFullYear(), d.getMonth(), d.getDate() + days)
 }

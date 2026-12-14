@@ -30,19 +30,23 @@ public class CalendarEntryService {
     static final int MAX_ENTRIES_PER_DAY = 100;
 
     private final CalendarEntryRepository repository;
+    private final RecurrenceService recurrenceService;
 
-    public CalendarEntryService(CalendarEntryRepository repository) {
+    public CalendarEntryService(CalendarEntryRepository repository, RecurrenceService recurrenceService) {
         this.repository = repository;
+        this.recurrenceService = recurrenceService;
     }
 
     /** 특정일의 항목 (적은 순서대로) */
     public List<CalendarEntry> findByDate(LocalDate date) {
-        return repository.findByDateOrderByPositionAscIdAsc(requireDate(date));
+        recurrenceService.generateThrough(requireDate(date));
+        return repository.findByDateOrderByPositionAscIdAsc(date);
     }
 
     /** 기간의 항목 (양 끝 포함). 월간 달력 한 화면을 그릴 때 사용 */
     public List<CalendarEntry> findBetween(LocalDate from, LocalDate to) {
         requireRange(from, to);
+        recurrenceService.generateThrough(to);   // 이 기간에 보일 반복 항목을 먼저 만든다
         return repository.findByDateBetweenOrderByDateAscPositionAscIdAsc(from, to);
     }
 
@@ -59,9 +63,11 @@ public class CalendarEntryService {
         }
     }
 
-    /** 완료하지 않은 항목 전체 (지난 날짜 포함) */
+    /** 완료하지 않은 항목 전체 (지난 날짜 포함). 반복 항목은 오늘까지만 */
     public List<CalendarEntry> findPending() {
-        return repository.findByDoneFalseOrderByDateAscPositionAscIdAsc();
+        LocalDate today = LocalDate.now();
+        recurrenceService.generateThrough(today);
+        return repository.findPending(today);
     }
 
     /** 그날 목록의 맨 끝에 한 줄 추가 (아이가 말로 추가할 때, 단건 API) */

@@ -1,6 +1,6 @@
 // 캘린더 REST API 클라이언트. 백엔드 CalendarEntryController(/api/entries), CalendarDayController(/api/days),
 // CalendarSettingController(/api/calendar-settings), SpecialDayController(/api/special-days),
-// LunarCalendarController(/api/lunar-dates), FontController(/api/fonts) 와 대응한다.
+// EntryRecurrenceController(/api/entries/{id}/recurrence), RecurrenceController(/api/recurrences), LunarCalendarController(/api/lunar-dates), FontController(/api/fonts) 와 대응한다.
 
 /** 서버 응답 (CalendarEntryResponse) */
 export interface CalendarEntry {
@@ -12,6 +12,35 @@ export interface CalendarEntry {
   position: number // 그날 목록에서의 순서 (1부터)
   done: boolean
   color: string | null // 글자색 '#rrggbb', 기본색이면 null
+  recurrenceId: number | null // 반복 항목이면 규칙 id, 아니면 null
+}
+
+/** 반복 주기 */
+export type RecurrenceFrequency = 'DAILY' | 'WEEKLY' | 'MONTHLY' | 'YEARLY' | 'LUNAR_YEARLY'
+
+/** 항목에 걸린 반복 (RecurrenceResponse) */
+export interface Recurrence {
+  frequency: RecurrenceFrequency
+  anchorDate: string // 날짜 계산의 기준일
+  until: string | null // 마지막 날짜, 무제한이면 null
+}
+
+/** 반복 걸기/바꾸기 요청 (RecurrenceRequest). count 와 until 은 하나만, 둘 다 null 이면 무제한 */
+export interface RecurrenceInput {
+  content: string
+  color: string | null
+  frequency: RecurrenceFrequency
+  count: number | null // 그날을 포함한 횟수
+  until: string | null
+}
+
+/** 반복 일정 목록의 한 줄 (RecurrenceSummaryResponse) */
+export interface RecurrenceSummary extends Recurrence {
+  id: number
+  content: string
+  color: string | null
+  nextEntryId: number // 다음 항목. 수정·삭제는 이 항목부터
+  nextDate: string
 }
 
 /** 하루 저장 요청의 한 줄 (DayEntryLineRequest). 배열 순서가 곧 줄 순서 */
@@ -186,6 +215,12 @@ async function request<T>(path: string, init?: RequestInit): Promise<T> {
   return res.status === 204 ? (undefined as T) : res.json()
 }
 
+/** 화면에 보일 오류 문장 */
+export function errorMessage(e: unknown): string {
+  if (e instanceof ApiError) return e.message
+  return '알 수 없는 오류가 발생했어요.'
+}
+
 export const calendarApi = {
   /** 기간 조회 (월간 달력 한 화면) */
   list: (from: string, to: string) =>
@@ -205,6 +240,23 @@ export const calendarApi = {
   /** 항목 하나의 완료 켜기/끄기 → 바뀐 항목 */
   setDone: (id: number, done: boolean) =>
     request<CalendarEntry>(`/api/entries/${id}/done`, { method: done ? 'PUT' : 'DELETE' }),
+
+  /** 항목에 걸린 반복 */
+  getRecurrence: (id: number) => request<Recurrence>(`/api/entries/${id}/recurrence`),
+
+  /** 반복 걸기. 이미 반복 항목이면 그날부터 이후를 모두 바꾼다 */
+  repeat: (id: number, input: RecurrenceInput) =>
+    request<CalendarEntry>(`/api/entries/${id}/recurrence`, { method: 'PUT', body: JSON.stringify(input) }),
+
+  /** 그날부터 이후의 반복 항목을 모두 지운다 */
+  stopRepeat: (id: number) => request<void>(`/api/entries/${id}/recurrence`, { method: 'DELETE' }),
+
+  /** 앞으로 남은 일정이 있는 반복 전체 (다음 날짜 순) */
+  listRecurrences: () => request<RecurrenceSummary[]>('/api/recurrences'),
+
+  /** 시작 날짜를 정해 반복 일정 새로 만들기 → 첫 항목 */
+  createRecurrence: (input: RecurrenceInput & { startDate: string }) =>
+    request<CalendarEntry>('/api/recurrences', { method: 'POST', body: JSON.stringify(input) }),
 
   /** 기간의 공휴일·절기. 서버가 출처 API 를 못 쓰면 빈 목록 */
   listSpecialDays: (from: string, to: string) => request<SpecialDay[]>(`/api/special-days?from=${from}&to=${to}`),

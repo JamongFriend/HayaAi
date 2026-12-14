@@ -29,7 +29,9 @@ import java.util.Optional;
  *
  * 글자색(color)은 항목마다 고른다. 날짜 칸 배경색은 항목이 아니라 날짜의 값이라 CalendarDay 에 있다.
  *
- * 보강 예정 (2단계~): 반복 규칙, 알림(Notification)
+ * 반복(recurrenceId): 반복 규칙(Recurrence)으로 만들어진 항목이면 그 규칙의 id. 만들어진 뒤에는 보통 항목과 똑같이 고치고 지울 수 있다.
+ *
+ * 보강 예정 (2단계~): 알림(Notification)
  */
 @Entity
 public class CalendarEntry {
@@ -58,6 +60,8 @@ public class CalendarEntry {
 
     @Column(length = 7)
     private String color;       // 글자색 #rrggbb, 없으면 기본색
+
+    private Long recurrenceId;  // 반복 규칙 id, 반복 항목이 아니면 null
 
     protected CalendarEntry() {
     }
@@ -94,6 +98,11 @@ public class CalendarEntry {
     public void moveTo(LocalDate date, int position) {
         this.date = requireDate(date);
         this.position = requirePosition(position);
+    }
+
+    /** 반복 규칙에 속하게 한다 */
+    public void joinRecurrence(Long recurrenceId) {
+        this.recurrenceId = recurrenceId;
     }
 
     public boolean hasTime() {
@@ -133,6 +142,7 @@ public class CalendarEntry {
     public int getPosition() { return position; }
     public boolean isDone() { return done; }
     public String getColor() { return color; }
+    public Long getRecurrenceId() { return recurrenceId; }
 
     /** 예: "#3 2026-12-10 팀 회의 (15:00) [완료]" (LLM 도구 결과, 로그용). 시각은 내용에 이미 들어 있다 */
     @Override

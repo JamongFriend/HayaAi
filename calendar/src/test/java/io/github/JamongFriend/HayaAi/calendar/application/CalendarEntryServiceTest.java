@@ -30,7 +30,7 @@ class CalendarEntryServiceTest {
     @BeforeEach
     void setUp() {
         repository = mock(CalendarEntryRepository.class);
-        service = new CalendarEntryService(repository);
+        service = new CalendarEntryService(repository, mock(RecurrenceService.class));
         given(repository.saveAll(any())).willAnswer(invocation -> invocation.getArgument(0));
     }
 

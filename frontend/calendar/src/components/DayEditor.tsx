@@ -1,9 +1,11 @@
 import { useLayoutEffect, useRef, useState, type ClipboardEvent, type KeyboardEvent, type MouseEvent, type ReactNode } from 'react'
-import type { CalendarEntry, DayInput, Shortcut } from '../api/calendarApi'
+import type { CalendarEntry, Day, DayInput, RecurrenceInput, Shortcut } from '../api/calendarApi'
 import { formatKoreanDate } from '../lib/dates'
+import { isRecurring, recurringFirst } from '../lib/entries'
 import { useShortcut } from '../lib/shortcuts'
 import { ColorPicker } from './ColorPicker'
 import { AlarmIcon, ColorIcon, CountdownIcon, DoneIcon, HistoryIcon, RepeatIcon } from './icons'
+import { RecurrenceDialog, type RecurrenceDraft } from './RecurrenceDialog'
 
 /** 서버 CalendarEntry.MAX_CONTENT_LENGTH 와 같은 값. 입력 단계에서 미리 막는다 */
 const MAX_CONTENT_LENGTH = 255
@@ -28,6 +30,7 @@ interface Line {
   content: string
   done: boolean
   color: string | null // 글자색, 기본색이면 null
+  recurring: boolean // 반복 항목. 늘 보통 줄보다 위에 있다
 }
 
 let tempKey = 0
@@ -37,11 +40,19 @@ const newLine = (content = '', color: string | null = null): Line => ({
   content,
   done: false,
   color,
+  recurring: false,
 })
 
 function toLines(entries: CalendarEntry[]): Line[] {
   if (entries.length === 0) return [newLine()] // 빈 날은 1번 줄부터 바로 쓸 수 있게
-  return entries.map((e) => ({ key: `id-${e.id}`, id: e.id, content: e.content, done: e.done, color: e.color }))
+  return recurringFirst(entries).map((e) => ({
+    key: `id-${e.id}`,
+    id: e.id,
+    content: e.content,
+    done: e.done,
+    color: e.color,
+    recurring: isRecurring(e),
+  }))
 }
 
 /** 서버로 보낼 하루. 빈 줄은 버린다 → 기존 항목의 줄을 비우면 그 항목은 삭제된다 */
@@ -54,6 +65,13 @@ function toRequest(backgroundColor: string | null, lines: Line[]): DayInput {
   }
 }
 
+/** 반복 줄(index)을 kept 로 바꾸고, 새 줄들은 반복 줄 묶음 바로 아래에 넣는다 */
+function insertBelowPinned(lines: Line[], index: number, kept: Line, added: Line[]): Line[] {
+  const pinned = lines.filter((l) => l.recurring).length
+  const next = lines.map((l, i) => (i === index ? kept : l))
+  return [...next.slice(0, pinned), ...added, ...next.slice(pinned)]
+}
+
 interface Props {
   date: string // yyyy-MM-dd
   entries: CalendarEntry[] // 팝업을 연 순간의 그날 목록
@@ -62,7 +80,8 @@ interface Props {
   saveShortcut: Shortcut // 저장하고 닫기 (설정 > 고급 > 단축키)
   checkbox: boolean // 줄마다 완료 체크박스를 보일지 (설정 > 셀 > 표시)
   error: string | null
-  onSave: (input: DayInput) => Promise<boolean>
+  onSave: (input: DayInput) => Promise<Day | null> // 저장된 하루, 실패하면 null
+  onSaveRecurrence: (id: number, input: RecurrenceInput | null) => Promise<boolean> // null = 그날부터 끝내기
   onClose: () => void
 }
 
@@ -73,20 +92,23 @@ interface Props {
  * - 줄 맨 앞에서 Backspace: 윗줄과 합친다 (아랫줄 항목은 삭제됨)
  * - 줄 맨 끝에서 Delete: 아랫줄을 끌어와 합친다
  * - ↑ ↓: 줄 이동, 여러 줄 붙여넣기: 줄마다 나눈다
+ * - 반복 항목은 맨 위에 모여 있고 아래에 구분선이 있다. 여기서 고치거나 지우면 그날만 바뀐다 (이후 모두는 반복 버튼)
  * - 하단 도구는 커서가 있는 줄에 적용된다 (색 패널의 배경색만 날짜 칸에 적용)
  * - ✓ 버튼, Esc, 바깥 클릭 모두 "저장하고 닫기" (실수로 닫아도 쓴 내용이 사라지지 않게)
  *
  * 텍스트 상자(textarea) 하나가 아니라 줄마다 입력칸을 둔 이유:
  * 줄마다 완료(취소선)·색상을 다르게 보여 주고, 줄과 서버 항목 id 를 1:1 로 이어 두기 위해서다.
  */
-export function DayEditor({ date, entries, backgroundColor, anchor, checkbox, saveShortcut, error, onSave, onClose }: Props) {
+export function DayEditor({ date, entries, backgroundColor, anchor, checkbox, saveShortcut, error, onSave, onSaveRecurrence, onClose }: Props) {
   const [lines, setLines] = useState<Line[]>(() => toLines(entries))
   const [background, setBackground] = useState(backgroundColor)
-  const [initialRequest] = useState(() => JSON.stringify(toRequest(backgroundColor, toLines(entries))))
+  const [savedRequest, setSavedRequest] = useState(() => JSON.stringify(toRequest(backgroundColor, toLines(entries))))
   const [picker, setPicker] = useState<{ left: number; top: number } | null>(null) // 색 패널 위치, 닫혀 있으면 null
   const toolbar = useRef<HTMLElement>(null)
   const [current, setCurrent] = useState(0) // 커서가 있는 줄 (하단 도구 대상)
   const [saving, setSaving] = useState(false)
+  const [recurrenceOpen, setRecurrenceOpen] = useState(false)
+  const pinnedCount = lines.filter((l) => l.recurring).length // 위에 고정된 반복 줄 수 = 보통 줄이 시작하는 번호
 
   // 팝업 위치: 날짜 칸의 왼쪽 위에 맞추되, 화면 밖으로 나가면 안쪽으로 당긴다
   const [position] = useState(() => ({
@@ -99,7 +121,7 @@ export function DayEditor({ date, entries, backgroundColor, anchor, checkbox, sa
   // 처음 열 때는 마지막 줄 끝에 커서를 둔다 (바로 이어 쓰기)
   const pendingFocus = useRef<{ index: number; caret: number } | null>({
     index: Math.max(entries.length - 1, 0),
-    caret: entries.at(-1)?.content.length ?? 0,
+    caret: lines.at(-1)?.content.length ?? 0,
   })
 
   useLayoutEffect(() => {
@@ -129,7 +151,14 @@ export function DayEditor({ date, entries, backgroundColor, anchor, checkbox, sa
     switch (e.key) {
       case 'Enter': {
         e.preventDefault()
-        if (start === 0 && end === 0 && line.content !== '') {
+        if (line.recurring) {
+          // 새 줄은 보통 항목이라 반복 줄 사이에 낄 수 없다 → 구분선 바로 아래에 만든다
+          const atStart = start === 0 && end === 0
+          const rest = atStart ? '' : line.content.slice(end)
+          const kept = { ...line, content: atStart ? line.content : line.content.slice(0, start) }
+          setLines((prev) => insertBelowPinned(prev, index, kept, [newLine(rest, rest ? line.color : null)]))
+          pendingFocus.current = { index: pinnedCount, caret: 0 }
+        } else if (start === 0 && end === 0 && line.content !== '') {
           // 줄 맨 앞에서 Enter: 위에 빈 줄을 끼운다 (지금 줄의 항목·완료 상태는 그대로 아래로 내려간다)
           setLines((prev) => [...prev.slice(0, index), newLine(), ...prev.slice(index)])
           pendingFocus.current = { index, caret: 0 }
@@ -149,6 +178,7 @@ export function DayEditor({ date, entries, backgroundColor, anchor, checkbox, sa
         if (start !== 0 || end !== 0 || index === 0) return
         e.preventDefault()
         const above = lines[index - 1]
+        if (line.content !== '' && above.content !== '' && above.recurring !== line.recurring) return // 구분선을 넘어 합치지 않는다
         if (above.content === '') {
           // 윗줄이 비어 있으면 윗줄만 없앤다 (지금 줄의 항목을 살린다)
           setLines((prev) => prev.filter((_, i) => i !== index - 1))
@@ -168,6 +198,7 @@ export function DayEditor({ date, entries, backgroundColor, anchor, checkbox, sa
         if (start !== line.content.length || end !== start || index === lines.length - 1) return
         e.preventDefault()
         const below = lines[index + 1]
+        if (line.content !== '' && below.content !== '' && below.recurring !== line.recurring) return
         if (line.content === '') {
           setLines((prev) => prev.filter((_, i) => i !== index))
           pendingFocus.current = { index, caret: 0 }
@@ -210,6 +241,13 @@ export function DayEditor({ date, entries, backgroundColor, anchor, checkbox, sa
     const end = e.currentTarget.selectionEnd ?? 0
     const line = lines[index]
     const last = parts[parts.length - 1]
+    if (line.recurring) {
+      const kept = { ...line, content: line.content.slice(0, start) + parts[0] }
+      const added = [...parts.slice(1, -1), last + line.content.slice(end)].map((p) => newLine(p))
+      setLines((prev) => insertBelowPinned(prev, index, kept, added))
+      pendingFocus.current = { index: pinnedCount + added.length - 1, caret: last.length }
+      return
+    }
     setLines((prev) => [
       ...prev.slice(0, index),
       { ...line, content: line.content.slice(0, start) + parts[0] },
@@ -241,16 +279,74 @@ export function DayEditor({ date, entries, backgroundColor, anchor, checkbox, sa
   }
 
   async function saveAndClose() {
-    if (saving) return
+    if (saving || recurrenceOpen) return
     const request = toRequest(background, lines)
-    if (JSON.stringify(request) === initialRequest) {
+    if (JSON.stringify(request) === savedRequest) {
       onClose() // 바뀐 게 없으면 요청을 보내지 않는다
       return
     }
     setSaving(true)
-    const ok = await onSave(request)
+    const saved = await onSave(request)
     setSaving(false)
-    if (ok) onClose() // 실패하면 열어 둔다 (쓴 내용 보존, 오류는 팝업 안에 표시)
+    if (saved) onClose() // 실패하면 열어 둔다 (쓴 내용 보존, 오류는 팝업 안에 표시)
+  }
+
+  /**
+   * 반복 적용: 하루를 먼저 저장해서 새 줄에도 서버 id 를 만든 뒤, 그 항목에 반복을 건다.
+   * 하루 저장은 됐는데 반복이 실패하면 저장된 상태로 줄을 맞춰 둔다 → 다시 눌러도 같은 줄이 두 번 저장되지 않는다.
+   */
+  async function applyRecurrence({ done, ...input }: RecurrenceDraft) {
+    if (saving) return
+    const next = lines.map((l, i) => (i === current ? { ...l, content: input.content, color: input.color, done } : l))
+    // 빈 줄은 저장되지 않으므로, 저장된 목록에서의 위치는 앞쪽의 빈 줄을 빼고 센다
+    const savedIndex = next.slice(0, current).filter((l) => l.content.trim() !== '').length
+    setSaving(true)
+    const saved = await onSave(toRequest(background, next))
+    if (!saved) {
+      setLines(next)
+      setSaving(false)
+      return
+    }
+    const target = saved.entries[savedIndex]
+    const ok = await onSaveRecurrence(target.id, input)
+    setSaving(false)
+    if (ok) {
+      onClose()
+      return
+    }
+    const savedLines = toLines(saved.entries)
+    setLines(savedLines)
+    setCurrent(savedLines.findIndex((l) => l.id === target.id))
+    setSavedRequest(JSON.stringify(toRequest(background, savedLines)))
+  }
+
+  /** 이날부터 반복 끝내기: 반복 항목을 지운 뒤, 함께 고치던 나머지 줄을 저장한다 */
+  async function stopRecurrence() {
+    const id = lines[current]?.id
+    if (saving || id == null) return
+    setSaving(true)
+    const stopped = await onSaveRecurrence(id, null)
+    if (!stopped) {
+      setSaving(false)
+      return
+    }
+    const rest = lines.filter((l) => l.id !== id)
+    const saved = await onSave(toRequest(background, rest))
+    setSaving(false)
+    if (saved) {
+      onClose()
+      return
+    }
+    setLines(rest.length > 0 ? rest : [newLine()])
+    setCurrent(0)
+    setRecurrenceOpen(false)
+  }
+
+  /** 저장 중에는 닫지 않는다 (끝난 뒤의 처리가 이 창의 상태를 쓴다). 닫으면 쓰던 줄로 커서를 돌려준다 */
+  function closeRecurrence() {
+    if (saving) return
+    setRecurrenceOpen(false)
+    pendingFocus.current = { index: current, caret: lines[current].content.length }
   }
 
   useShortcut(saveShortcut, () => void saveAndClose())
@@ -287,7 +383,10 @@ export function DayEditor({ date, entries, backgroundColor, anchor, checkbox, sa
 
         <ol className="day-editor-lines" onMouseDown={focusLastLine}>
           {lines.map((line, i) => (
-            <li key={line.key} className={`day-editor-line${line.done ? ' done' : ''}`}>
+            <li
+              key={line.key}
+              className={`day-editor-line${line.done ? ' done' : ''}${i === pinnedCount - 1 ? ' divided' : ''}`}
+            >
               {checkbox && (
                 <input
                   type="checkbox"
@@ -331,7 +430,7 @@ export function DayEditor({ date, entries, backgroundColor, anchor, checkbox, sa
           <ToolButton label="글자색·배경색" active={picker !== null} onClick={togglePicker}>
             <ColorIcon />
           </ToolButton>
-          <ToolButton label="반복 (준비 중)">
+          <ToolButton label={lines[current]?.recurring ? '반복 수정' : '반복'} active={lines[current]?.recurring} onClick={() => setRecurrenceOpen(true)}>
             <RepeatIcon />
           </ToolButton>
           <ToolButton label="알림 (준비 중)">
@@ -354,6 +453,19 @@ export function DayEditor({ date, entries, backgroundColor, anchor, checkbox, sa
           onText={(color) => current < lines.length && updateLine(current, { color })}
           onBackground={setBackground}
           onClose={() => setPicker(null)}
+        />
+      )}
+
+      {recurrenceOpen && lines[current] && (
+        <RecurrenceDialog
+          date={date}
+          entryId={lines[current].recurring ? lines[current].id : null}
+          initial={lines[current]}
+          saving={saving}
+          error={error}
+          onApply={(draft) => void applyRecurrence(draft)}
+          onStop={() => void stopRecurrence()}
+          onClose={closeRecurrence}
         />
       )}
     </>
