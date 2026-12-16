@@ -6,4 +6,6 @@ include 'assistant'   // 아이: LLM, 할 일, 페르소나. calendar 에 의존
 
 // 실행 앱: 기능 모듈을 조합해서 실제로 배포하는 프로그램
 include 'app-hayaai'    // 하야아이 = assistant + calendar
-include 'app-calendar'  // 캘린더 전용 앱 = calendar 만
+include 'app-calendar'  // 캘린더 전용 앱 = calendar + auth
+
+include 'auth'         // 인증: Spring Security + JWT. 실행 앱만 의존하고 calendar 는 모른다

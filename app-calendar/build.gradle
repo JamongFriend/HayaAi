@@ -4,6 +4,7 @@ apply plugin: 'org.springframework.boot'
 
 dependencies {
 	implementation project(':calendar')
+	implementation project(':auth')   // 로그인·JWT (Spring Security)
 	implementation 'org.springframework.boot:spring-boot-starter'   // 실행 클래스(@SpringBootApplication)용. 모듈의 implementation 의존성은 전파되지 않으므로 앱이 직접 선언
 	runtimeOnly 'com.mysql:mysql-connector-j'
 

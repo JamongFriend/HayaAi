@@ -1,0 +1,76 @@
+package io.github.JamongFriend.HayaAi.auth.application;
+
+import io.github.JamongFriend.HayaAi.auth.config.AuthProperties;
+import io.github.JamongFriend.HayaAi.auth.config.SecurityConfig;
+import io.github.JamongFriend.HayaAi.auth.infrastructure.EnvUserDetailsService;
+import org.junit.jupiter.api.Test;
+import org.springframework.security.authentication.AuthenticationManager;
+import org.springframework.security.authentication.BadCredentialsException;
+import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
+
+import java.time.Instant;
+import java.util.ArrayList;
+import java.util.List;
+
+import static io.github.JamongFriend.HayaAi.auth.TestAuthValues.PASSWORD;
+import static io.github.JamongFriend.HayaAi.auth.TestAuthValues.PASSWORD_HASH;
+import static io.github.JamongFriend.HayaAi.auth.TestAuthValues.USERNAME;
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
+
+/**
+ * 로그인 서비스. 검사기(AuthenticationManager)는 SecurityConfig 와 똑같이 조립한 진짜를 쓰고,
+ * 토큰 발급기만 가짜로 바꾼다 → 서명 키 없이 "인증 성공일 때만 토큰을 발급하는지" 확인
+ * (AccessTokenProvider 를 인터페이스로 둔 덕분에 가능)
+ */
+class AuthServiceTest {
+
+	/** 누구에게 발급했는지 기록하는 가짜 발급기 */
+	private static class RecordingTokenProvider implements AccessTokenProvider {
+		final List<String> issuedTo = new ArrayList<>();
+
+		@Override
+		public AccessToken createAccessToken(String username) {
+			issuedTo.add(username);
+			return new AccessToken("token-for-" + username, Instant.parse("2026-12-16T00:30:00Z"));
+		}
+	}
+
+	private final RecordingTokenProvider tokenProvider = new RecordingTokenProvider();
+	private final AuthenticationManager authenticationManager = new SecurityConfig().authenticationManager(
+			new EnvUserDetailsService(new AuthProperties(USERNAME, PASSWORD_HASH)),
+			new BCryptPasswordEncoder());
+	private final AuthService service = new AuthService(authenticationManager, tokenProvider);
+
+	@Test
+	void 맞는_아이디와_비밀번호면_아이디와_토큰을_돌려준다() {
+		LoginResult result = service.login(USERNAME, PASSWORD);
+
+		assertThat(result.username()).isEqualTo(USERNAME);
+		assertThat(result.accessToken().value()).isEqualTo("token-for-" + USERNAME);
+		assertThat(tokenProvider.issuedTo).containsExactly(USERNAME);
+	}
+
+	@Test
+	void 두_번째_로그인도_성공한다() {
+		// 사용자 객체를 돌려쓰면 첫 로그인 후 지워진 비밀번호 때문에 두 번째가 실패한다 (EnvUserDetailsService 주석)
+		service.login(USERNAME, PASSWORD);
+
+		assertThat(service.login(USERNAME, PASSWORD).username()).isEqualTo(USERNAME);
+	}
+
+	@Test
+	void 비밀번호가_틀리면_BadCredentialsException_이고_토큰을_발급하지_않는다() {
+		assertThatThrownBy(() -> service.login(USERNAME, "wrong"))
+				.isInstanceOf(BadCredentialsException.class);
+		assertThat(tokenProvider.issuedTo).isEmpty();
+	}
+
+	@Test
+	void 없는_아이디도_같은_BadCredentialsException_이다() {
+		// UsernameNotFoundException 이 그대로 나오면 "이 아이디는 없다"가 드러난다 → Provider 가 바꿔 준다
+		assertThatThrownBy(() -> service.login("nobody", PASSWORD))
+				.isExactlyInstanceOf(BadCredentialsException.class);
+		assertThat(tokenProvider.issuedTo).isEmpty();
+	}
+}

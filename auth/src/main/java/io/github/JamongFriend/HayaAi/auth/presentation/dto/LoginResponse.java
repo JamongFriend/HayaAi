@@ -1,0 +1,27 @@
+package io.github.JamongFriend.HayaAi.auth.presentation.dto;
+
+import io.github.JamongFriend.HayaAi.auth.application.LoginResult;
+
+import java.time.Instant;
+
+/**
+ * 로그인 성공 응답 (JSON).
+ * 예: { "userId": "haya", "accessToken": "eyJ...", "tokenType": "Bearer", "expiresAt": "2026-12-16T06:00:00Z" }
+ *
+ * - tokenType: 클라이언트가 다음 요청에 "Authorization: Bearer {accessToken}" 으로 붙이라는 뜻 (OAuth 2.0 관례)
+ * - expiresAt: 만료 시각(UTC). 클라이언트는 토큰을 열어 보지 않고도 갱신 시점을 안다
+ *
+ * 서비스 결과(LoginResult)를 그대로 내보내지 않고 응답 모양을 따로 정한다 → 내부 결과가 바뀌어도 API 계약은 지킬 수 있다.
+ */
+public record LoginResponse(String userId, String accessToken, String tokenType, Instant expiresAt) {
+
+	private static final String BEARER = "Bearer";
+
+	public static LoginResponse from(LoginResult result) {
+		return new LoginResponse(
+				result.username(),
+				result.accessToken().value(),
+				BEARER,
+				result.accessToken().expiresAt());
+	}
+}
