@@ -3,6 +3,7 @@ def jjwtVersion = '0.13.0'
 dependencies {
 	implementation 'org.springframework.boot:spring-boot-starter-security'
 	implementation 'org.springframework.boot:spring-boot-starter-webmvc'
+	implementation 'org.springframework.boot:spring-boot-starter-data-jpa'   // 리프레시 토큰 저장 (DB 는 실행 앱이 정한다: MySQL)
 
 	// JWT 발급·검증. Boot BOM 이 버전을 관리하지 않아서 직접 적는다
 	// api 만 컴파일에 쓰고, 구현(impl)과 JSON 변환(jackson)은 실행 때만 필요하다
@@ -13,4 +14,6 @@ dependencies {
 	testImplementation 'org.springframework.boot:spring-boot-starter-test'
 	testImplementation 'org.springframework.boot:spring-boot-starter-security-test'
 	testImplementation 'org.springframework.boot:spring-boot-starter-webmvc-test'
+	testImplementation 'org.springframework.boot:spring-boot-starter-data-jpa-test'   // @DataJpaTest
+	testRuntimeOnly 'com.h2database:h2'   // 테스트용 메모리 DB. 테스트에 MySQL 이 필요 없다
 }
