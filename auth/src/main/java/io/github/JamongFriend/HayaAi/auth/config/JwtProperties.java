@@ -13,7 +13,7 @@ import java.util.Base64;
  * - issuer: 발급자 이름. 검증할 때 "우리가 만든 토큰인지" 확인하는 데 쓴다
  * - accessTokenTtl: 액세스 토큰 유효 시간 (yml 에 30m 처럼 단위와 함께)
  *
- * 리프레시 토큰 유효 시간은 5단계에서 추가한다.
+ * 리프레시 토큰은 JWT 가 아니라서 설정을 RefreshTokenProperties 로 따로 둔다.
  */
 @ConfigurationProperties(prefix = "haya.auth.jwt")
 public record JwtProperties(String secret, String issuer, Duration accessTokenTtl) {
