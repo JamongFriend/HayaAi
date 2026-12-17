@@ -11,6 +11,7 @@ import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
 import java.time.Instant;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Optional;
 
 import static io.github.JamongFriend.HayaAi.auth.TestAuthValues.PASSWORD;
 import static io.github.JamongFriend.HayaAi.auth.TestAuthValues.PASSWORD_HASH;
@@ -33,6 +34,11 @@ class AuthServiceTest {
 		public AccessToken createAccessToken(String username) {
 			issuedTo.add(username);
 			return new AccessToken("token-for-" + username, Instant.parse("2026-12-16T00:30:00Z"));
+		}
+
+		@Override
+		public Optional<String> verifyAccessToken(String token) {
+			return Optional.empty();   // 로그인 서비스는 검증을 쓰지 않는다
 		}
 	}
 

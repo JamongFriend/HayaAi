@@ -86,4 +86,92 @@ class JwtProviderTest {
 
 		assertThatThrownBy(() -> parse(token.value(), otherKey)).isInstanceOf(SignatureException.class);
 	}
+
+	// ── 검증 ──
+
+	@Test
+	void 우리가_발급한_토큰이면_주인_아이디를_돌려준다() {
+		AccessToken token = provider.createAccessToken(USERNAME);
+
+		assertThat(provider.verifyAccessToken(token.value())).contains(USERNAME);
+	}
+
+	@Test
+	void 다른_키로_서명한_토큰은_거부한다() {
+		JwtProperties otherProperties = new JwtProperties(
+				Base64.getEncoder().encodeToString("another-secret-key-of-32-bytes!!".getBytes(StandardCharsets.UTF_8)),
+				ISSUER, TTL);
+		AccessToken forged = new JwtProvider(otherProperties).createAccessToken(USERNAME);
+
+		assertThat(provider.verifyAccessToken(forged.value())).isEmpty();
+	}
+
+	@Test
+	void 서명을_한_글자라도_바꾸면_거부한다() {
+		String token = provider.createAccessToken(USERNAME).value();
+		char last = token.charAt(token.length() - 1);
+		String tampered = token.substring(0, token.length() - 1) + (last == 'A' ? 'B' : 'A');
+
+		assertThat(provider.verifyAccessToken(tampered)).isEmpty();
+	}
+
+	@Test
+	void 내용을_바꾸면_서명이_맞지_않아_거부한다() {
+		String[] parts = provider.createAccessToken(USERNAME).value().split("\\.");
+		String otherPayload = Base64.getUrlEncoder().withoutPadding()
+				.encodeToString("{\"iss\":\"hayaai\",\"sub\":\"admin\",\"exp\":9999999999}".getBytes(StandardCharsets.UTF_8));
+
+		assertThat(provider.verifyAccessToken(parts[0] + "." + otherPayload + "." + parts[2])).isEmpty();
+	}
+
+	@Test
+	void 만료된_토큰은_거부한다() {
+		Instant past = Instant.now().minus(Duration.ofHours(1));
+		String expired = Jwts.builder()
+				.issuer(ISSUER).subject(USERNAME)
+				.issuedAt(java.util.Date.from(past.minus(TTL)))
+				.expiration(java.util.Date.from(past))
+				.signWith(key).compact();
+
+		assertThat(provider.verifyAccessToken(expired)).isEmpty();
+	}
+
+	@Test
+	void 발급자가_다르면_거부한다() {
+		String otherIssuer = Jwts.builder()
+				.issuer("someone-else").subject(USERNAME)
+				.expiration(java.util.Date.from(Instant.now().plus(TTL)))
+				.signWith(key).compact();
+
+		assertThat(provider.verifyAccessToken(otherIssuer)).isEmpty();
+	}
+
+	@Test
+	void 서명_없는_토큰은_거부한다() {
+		String unsigned = Jwts.builder()
+				.issuer(ISSUER).subject(USERNAME)
+				.expiration(java.util.Date.from(Instant.now().plus(TTL)))
+				.compact();   // alg: none
+
+		assertThat(provider.verifyAccessToken(unsigned)).isEmpty();
+	}
+
+	@Test
+	void 주인이_없는_토큰은_거부한다() {
+		String noSubject = Jwts.builder()
+				.issuer(ISSUER)
+				.expiration(java.util.Date.from(Instant.now().plus(TTL)))
+				.signWith(key).compact();
+
+		assertThat(provider.verifyAccessToken(noSubject)).isEmpty();
+	}
+
+	@Test
+	void 비었거나_깨진_문자열은_예외_없이_거부한다() {
+		assertThat(provider.verifyAccessToken(null)).isEmpty();
+		assertThat(provider.verifyAccessToken("")).isEmpty();
+		assertThat(provider.verifyAccessToken("   ")).isEmpty();
+		assertThat(provider.verifyAccessToken("not-a-jwt")).isEmpty();
+		assertThat(provider.verifyAccessToken("a.b.c")).isEmpty();
+	}
 }

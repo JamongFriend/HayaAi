@@ -1,5 +1,7 @@
 package io.github.JamongFriend.HayaAi.auth.config;
 
+import io.github.JamongFriend.HayaAi.auth.application.AccessTokenProvider;
+import io.github.JamongFriend.HayaAi.auth.presentation.filter.JwtAuthenticationFilter;
 import org.springframework.boot.context.properties.EnableConfigurationProperties;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
@@ -14,12 +16,20 @@ import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.security.web.SecurityFilterChain;
 import org.springframework.security.web.authentication.HttpStatusEntryPoint;
+import org.springframework.security.web.authentication.UsernamePasswordAuthenticationFilter;
 
 @Configuration
 @EnableConfigurationProperties({AuthProperties.class, JwtProperties.class})
 public class SecurityConfig {
+    /**
+     * 요청이 지나가는 보안 규칙.
+     * JwtAuthenticationFilter 가 토큰으로 "누구인가" 를 정하고 → authorizeHttpRequests 가 "들어와도 되는가" 를 정하고
+     * → 막히면 401 엔트리포인트가 응답한다.
+     * 필터는 빈으로 두지 않고 여기서 만든다 (빈이면 서블릿 필터로도 자동 등록돼 두 번 실행됨).
+     * 자리는 UsernamePasswordAuthenticationFilter 앞: 스프링 시큐리티의 인증 필터들이 모인 곳이라, 인가 검사보다 먼저 실행된다.
+     */
     @Bean
-    public SecurityFilterChain securityFilterChain(HttpSecurity http) throws Exception {
+    public SecurityFilterChain securityFilterChain(HttpSecurity http, AccessTokenProvider tokenProvider) throws Exception {
         return http.csrf(csrf -> csrf.disable())
                 .formLogin(form -> form.disable())
                 .httpBasic(basic -> basic.disable())
@@ -28,6 +38,7 @@ public class SecurityConfig {
                         .requestMatchers("/api/auth/login", "/error", "/", "/index.html", "/assets/**").permitAll()
                         .anyRequest().authenticated())
                 .exceptionHandling((ex -> ex.authenticationEntryPoint(new HttpStatusEntryPoint(HttpStatus.UNAUTHORIZED))))
+                .addFilterBefore(new JwtAuthenticationFilter(tokenProvider), UsernamePasswordAuthenticationFilter.class)
                 .build();
     }
 

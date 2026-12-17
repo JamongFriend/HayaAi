@@ -1,10 +1,12 @@
 package io.github.JamongFriend.HayaAi.auth.presentation.controller;
 
 import com.jayway.jsonpath.JsonPath;
+import io.github.JamongFriend.HayaAi.auth.ProtectedTestController;
 import io.github.JamongFriend.HayaAi.auth.TestAuthValues;
 import io.jsonwebtoken.Claims;
 import io.jsonwebtoken.Jwts;
 import io.jsonwebtoken.security.Keys;
+import org.springframework.http.HttpHeaders;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
@@ -26,7 +28,7 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.*;
 
 /**
- * 로그인 API 통합 테스트: 보안 필터 체인 + 컨트롤러 + 서비스 + 진짜 JWT 발급까지 (DB·서버 없이 MockMvc).
+ * 로그인 API + 토큰으로 보호 API 접근 통합 테스트: 보안 필터 체인 + 컨트롤러 + 서비스 + 진짜 JWT 발급·검증까지 (DB·서버 없이 MockMvc).
  * 계정·키는 .env 대신 테스트 전용 값을 properties 로 넣는다.
  */
 @SpringBootTest(properties = {
@@ -127,8 +129,52 @@ class AuthApiTest {
 
 	@Test
 	void 토큰_없이_다른_API를_부르면_401() throws Exception {
-		// 컨트롤러가 있든 없든 보안 필터가 앞에서 막는다 (아직 JWT 필터가 없어서 로그인해도 마찬가지)
+		// 컨트롤러가 있든 없든 보안 필터가 앞에서 막는다
 		mockMvc.perform(get("/api/entries"))
+				.andExpect(status().isUnauthorized());
+	}
+
+	// ── 토큰으로 보호 API 접근 (JWT 필터) ──
+
+	private String loginForToken() throws Exception {
+		String response = login(body(USERNAME, PASSWORD))
+				.andReturn().getResponse().getContentAsString();
+		return JsonPath.read(response, "$.accessToken");
+	}
+
+	private ResultActions callProtected(String authorizationHeader) throws Exception {
+		return mockMvc.perform(get(ProtectedTestController.PATH).header(HttpHeaders.AUTHORIZATION, authorizationHeader));
+	}
+
+	@Test
+	void 로그인해서_받은_토큰이면_보호_API를_통과하고_컨트롤러가_사용자를_안다() throws Exception {
+		callProtected("Bearer " + loginForToken())
+				.andExpect(status().isOk())
+				.andExpect(jsonPath("$.userId").value(USERNAME));
+	}
+
+	@Test
+	void 토큰_없이_보호_API를_부르면_401() throws Exception {
+		mockMvc.perform(get(ProtectedTestController.PATH))
+				.andExpect(status().isUnauthorized());
+	}
+
+	/** 위조·만료·다른 발급자 같은 경우별 확인은 JwtProviderTest(단위)에서 한다. 여기서는 "검증 실패가 401 로 이어지는가" 만 대표로 본다 */
+	@Test
+	void 검증에_실패한_토큰이면_401() throws Exception {
+		String token = loginForToken();
+		char last = token.charAt(token.length() - 1);
+		String tampered = token.substring(0, token.length() - 1) + (last == 'A' ? 'B' : 'A');
+
+		callProtected("Bearer " + tampered)
+				.andExpect(status().isUnauthorized());
+	}
+
+	@Test
+	void 요청마다_검증하므로_인증이_다음_요청에_남지_않는다() throws Exception {
+		callProtected("Bearer " + loginForToken()).andExpect(status().isOk());
+
+		mockMvc.perform(get(ProtectedTestController.PATH))   // 세션 없음(STATELESS) → 토큰 없으면 다시 401
 				.andExpect(status().isUnauthorized());
 	}
 }
