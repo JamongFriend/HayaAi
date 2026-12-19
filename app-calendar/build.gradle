@@ -56,7 +56,7 @@ if (!project.hasProperty('skipWeb')) {
 tasks.register('desktopRun', Exec) {
 	group = 'application'
 	description = '캘린더를 데스크톱 창으로 실행'
-	dependsOn tasks.named('bootJar')
+	dependsOn tasks.named('bootJar'), buildWeb   // 화면은 exe 안에 들어간다
 	workingDir rootProject.file('desktop/calendar')
 	// PATH 가 아직 갱신되지 않은 터미널에서도 되게 설치 위치를 직접 쓴다
 	def cargo = new File(System.getProperty('user.home'), '.cargo/bin/cargo.exe')

@@ -5,6 +5,7 @@ import io.github.JamongFriend.HayaAi.auth.presentation.filter.JwtAuthenticationF
 import org.springframework.boot.context.properties.EnableConfigurationProperties;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
+import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpStatus;
 import org.springframework.security.authentication.AuthenticationManager;
 import org.springframework.security.authentication.ProviderManager;
@@ -17,10 +18,16 @@ import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.security.web.SecurityFilterChain;
 import org.springframework.security.web.authentication.HttpStatusEntryPoint;
 import org.springframework.security.web.authentication.UsernamePasswordAuthenticationFilter;
+import org.springframework.web.cors.CorsConfiguration;
+import org.springframework.web.cors.CorsConfigurationSource;
+import org.springframework.web.cors.UrlBasedCorsConfigurationSource;
+
+import java.time.Duration;
+import java.util.List;
 
 @Configuration
 @EnableConfigurationProperties({AuthProperties.class, JwtProperties.class,
-        RefreshTokenProperties.class, LoginAttemptProperties.class})
+        RefreshTokenProperties.class, LoginAttemptProperties.class, CorsProperties.class})
 public class SecurityConfig {
     /**
      * 요청이 지나가는 보안 규칙.
@@ -30,8 +37,10 @@ public class SecurityConfig {
      * 자리는 UsernamePasswordAuthenticationFilter 앞: 스프링 시큐리티의 인증 필터들이 모인 곳이라, 인가 검사보다 먼저 실행된다.
      */
     @Bean
-    public SecurityFilterChain securityFilterChain(HttpSecurity http, AccessTokenProvider tokenProvider) throws Exception {
-        return http.csrf(csrf -> csrf.disable())
+    public SecurityFilterChain securityFilterChain(HttpSecurity http, AccessTokenProvider tokenProvider,
+                                                   CorsProperties corsProperties) throws Exception {
+        return http.cors(cors -> cors.configurationSource(corsSource(corsProperties)))
+                .csrf(csrf -> csrf.disable())
                 .formLogin(form -> form.disable())
                 .httpBasic(basic -> basic.disable())
                 .sessionManagement(session -> session.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
@@ -43,6 +52,22 @@ public class SecurityConfig {
                 .exceptionHandling((ex -> ex.authenticationEntryPoint(new HttpStatusEntryPoint(HttpStatus.UNAUTHORIZED))))
                 .addFilterBefore(new JwtAuthenticationFilter(tokenProvider), UsernamePasswordAuthenticationFilter.class)
                 .build();
+    }
+
+    /**
+     * 다른 주소의 화면(앱)에 허락하는 것. 보안 필터 체인에 넣는 이유: 브라우저가 먼저 보내는 확인 요청(OPTIONS)에는
+     * 토큰이 없어서, 인가 검사보다 앞에서 답하지 않으면 401 로 막힌다.
+     * 쿠키는 쓰지 않으므로(토큰은 Authorization 헤더) allowCredentials 는 켜지 않는다.
+     */
+    private static CorsConfigurationSource corsSource(CorsProperties properties) {
+        CorsConfiguration cors = new CorsConfiguration();
+        cors.setAllowedOrigins(properties.allowedOrigins());
+        cors.setAllowedMethods(List.of("GET", "POST", "PUT", "DELETE"));
+        cors.setAllowedHeaders(List.of(HttpHeaders.AUTHORIZATION, HttpHeaders.CONTENT_TYPE));
+        cors.setMaxAge(Duration.ofHours(1));   // 이 시간 동안은 확인 요청을 다시 보내지 않는다
+        UrlBasedCorsConfigurationSource source = new UrlBasedCorsConfigurationSource();
+        source.registerCorsConfiguration("/api/**", cors);
+        return source;
     }
 
     @Bean

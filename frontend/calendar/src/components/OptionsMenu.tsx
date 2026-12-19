@@ -1,4 +1,5 @@
 import { useEffect, useState, type ReactNode } from 'react'
+import { logout } from '../api/auth'
 import { desktop, isDesktop } from '../lib/desktop'
 import { PowerIcon, RepeatIcon, SearchIcon, SettingsIcon, WindowIcon } from './icons'
 
@@ -23,7 +24,7 @@ interface Item {
 /**
  * 머리글 오른쪽 옵션 버튼의 메뉴. 참고 앱의 메뉴 구성(묶음과 순서)을 따르고, 이름은 같은 뜻의 우리 말로 썼다.
  *
- * 지금 동작: 날짜로 이동, 반복 일정(참고 앱에 없는 우리 항목), 설정.
+ * 지금 동작: 날짜로 이동, 반복 일정(참고 앱에 없는 우리 항목), 설정, 로그아웃.
  * 창 위치·크기, 창 숨기기, 종료는 데스크톱 창에서만 켜진다. 나머지는 해당 단계에서 채운다.
  * (참고 앱에 있던 '예약된 작업 숨기기', '프린트', '기능 소개', '제품 정보'는 필요 없어서 뺐다)
  * 바깥을 누르거나 Esc 를 누르면 닫힌다.
@@ -79,6 +80,7 @@ export function OptionsMenu({ month, onJump, onAdjustWindow, onOpenRecurrences, 
         },
       },
       { label: '계정', later: '동기화 기능 단계' },
+      { label: '로그아웃', onSelect: () => void logout() },
     ],
     [{ label: '종료', icon: <PowerIcon />, ...windowOnly(() => void desktop.quit()) }],
   ]

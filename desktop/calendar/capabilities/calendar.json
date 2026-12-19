@@ -1,13 +1,15 @@
 {
   "$schema": "../gen/schemas/desktop-schema.json",
   "identifier": "calendar",
-  "description": "캘린더 화면(우리 서버 주소)이 부를 수 있는 창 기능. 다른 주소의 페이지는 아무것도 부를 수 없다",
+  "description": "앱 안에 든 캘린더 화면이 부를 수 있는 창 기능. 다른 주소의 페이지는 아무것도 부를 수 없다",
   "windows": ["main"],
-  "local": false,
-  "remote": { "urls": ["http://127.0.0.1:18080/*"] },
+  "local": true,
   "permissions": [
     "allow-get-autostart",
     "allow-set-autostart",
+    "allow-load-refresh-token",
+    "allow-save-refresh-token",
+    "allow-delete-refresh-token",
     "allow-move-window",
     "allow-open-desktop-menu",
     "allow-set-adjusting",

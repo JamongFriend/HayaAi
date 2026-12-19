@@ -1,6 +1,7 @@
 //! HayaAi 캘린더의 데스크톱 창.
 //!
-//! 서버(Spring Boot)를 켠다 → 준비되면 창에 캘린더를 연다 → 종료하면 서버도 끈다 (server.rs).
+//! 화면(React)은 이 프로그램 안에 들어 있고(frontend/calendar/dist), 일정은 서버 API 로 주고받는다.
+//! 서버(Spring Boot)를 켠다 → 준비되면 시작 화면(starting.html)을 캘린더로 바꾼다 → 종료하면 서버도 끈다 (server.rs).
 //! 창은 테두리 없이 투명하고 늘 다른 창 뒤에 있다 (tauri.conf.json, window.rs).
 //! 일정 기능은 모두 서버와 React 화면에 있다.
 
@@ -10,6 +11,7 @@
 mod autostart;
 mod desktop_menu;
 mod server;
+mod token_store;
 mod window;
 
 use server::Server;
@@ -36,6 +38,9 @@ fn main() {
             autostart::get_autostart,
             autostart::set_autostart,
             desktop_menu::open_desktop_menu,
+            token_store::load_refresh_token,
+            token_store::save_refresh_token,
+            token_store::delete_refresh_token,
             window::move_window,
             window::set_adjusting,
             window::hide_window,
@@ -98,6 +103,5 @@ fn open_calendar(app: &AppHandle, window: &WebviewWindow) -> Result<(), String> 
         }
         std::thread::sleep(Duration::from_millis(200));
     }
-    let url = format!("http://127.0.0.1:{}/", server::PORT).parse().expect("고정된 주소");
-    window.navigate(url).map_err(|e| e.to_string())
+    window.eval("location.replace('/')").map_err(|e| e.to_string())
 }

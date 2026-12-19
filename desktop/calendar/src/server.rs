@@ -9,8 +9,8 @@ use std::process::{Child, Command, Stdio};
 use std::time::{Duration, Instant};
 
 /// 데스크톱 창 전용 포트. 개발용 bootRun(8080)과 동시에 켜도 부딪히지 않는다.
-/// 고정 값인 이유: 화면이 브라우저 저장소(최근 사용한 색)를 주소별로 저장해서, 포트가 바뀌면 사라진다.
-pub const PORT: u16 = 18080;
+/// 고정 값인 이유: 화면이 이 주소로 API 를 부른다 (frontend/calendar 의 lib/server.ts 와 같은 값).
+const PORT: u16 = 18080;
 
 /// 서버가 DB 연결을 기다리는 시간. PC 를 켠 직후에는 MySQL 이 캘린더보다 늦게 켜질 수 있다.
 /// 서버를 껐다 켜며 다시 해 보지 않고, 커넥션 풀(Hikari)이 이 시간 동안 연결을 계속 시도하게 한다

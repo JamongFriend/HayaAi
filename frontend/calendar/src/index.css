@@ -1335,3 +1335,80 @@ button {
 .window-edge:is(.West, .NorthWest, .SouthWest) { left: 0; }
 .window-edge:is(.NorthWest, .SouthEast) { cursor: nwse-resize; }
 .window-edge:is(.NorthEast, .SouthWest) { cursor: nesw-resize; }
+
+/* ---- 로그인 화면 ---- */
+.login-screen {
+  position: fixed;
+  inset: 0;
+  z-index: 60; /* 모든 창보다 위 */
+  display: grid;
+  place-items: center;
+}
+
+/* 쓰던 중에 로그인이 끊겼을 때: 뒤에 달력이 비친다 */
+.login-screen.over-calendar {
+  background: rgba(0, 0, 0, 0.35);
+}
+
+.login-card {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  width: min(300px, calc(100vw - 32px));
+  padding: 24px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: var(--editor-bg);
+  box-shadow: 0 12px 40px rgba(0, 0, 0, 0.25);
+}
+
+p.login-card {
+  margin: 0;
+  font-size: 0.85rem;
+}
+
+.login-card h1 {
+  margin: 0;
+  font-size: 1.05rem;
+}
+
+.login-card p {
+  margin: 0;
+  font-size: 0.8rem;
+}
+
+.login-note {
+  color: var(--muted);
+}
+
+.login-error {
+  color: var(--danger);
+}
+
+.login-card label {
+  display: grid;
+  gap: 4px;
+  font-size: 0.8rem;
+}
+
+.login-card input {
+  padding: 7px 9px;
+  font: inherit;
+  font-size: 0.9rem;
+  color: inherit;
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  background: transparent;
+}
+
+.login-card button {
+  padding: 8px;
+  font-weight: 600;
+  color: #fff;
+  border-radius: 6px;
+  background: var(--accent);
+}
+
+.login-card button:disabled {
+  opacity: 0.6;
+}

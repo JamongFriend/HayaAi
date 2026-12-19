@@ -4,12 +4,13 @@
   "version": "0.1.0",
   "identifier": "io.github.jamongfriend.hayacalendar",
   "build": {
-    "frontendDist": "ui"
+    "frontendDist": "../../frontend/calendar/dist"
   },
   "app": {
     "windows": [
       {
         "label": "main",
+        "url": "starting.html",
         "title": "캘린더",
         "width": 1200,
         "height": 800,

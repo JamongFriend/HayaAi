@@ -18,6 +18,11 @@ export const desktop = {
   getAutostart: () => invoke<boolean>('get_autostart'),
   setAutostart: (enabled: boolean) => invoke<void>('set_autostart', { enabled }),
 
+  /** 리프레시 토큰 보관 (Windows 자격 증명 관리자). 직접 부르지 말고 lib/tokenStore.ts 를 쓴다 */
+  loadRefreshToken: () => invoke<string | null>('load_refresh_token'),
+  saveRefreshToken: (token: string) => invoke<void>('save_refresh_token', { token }),
+  deleteRefreshToken: () => invoke<void>('delete_refresh_token'),
+
   /** 숨기기. 트레이 아이콘을 누르면 다시 보인다 */
   hide: () => invoke<void>('hide_window'),
 

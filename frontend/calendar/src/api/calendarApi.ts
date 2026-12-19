@@ -2,6 +2,11 @@
 // CalendarSettingController(/api/calendar-settings), SpecialDayController(/api/special-days),
 // EntryRecurrenceController(/api/entries/{id}/recurrence), RecurrenceController(/api/recurrences), LunarCalendarController(/api/lunar-dates), FontController(/api/fonts) 와 대응한다.
 
+import { authorizedFetch } from './auth'
+import { readBody } from './http'
+
+export { ApiError, errorMessage } from './http'
+
 /** 서버 응답 (CalendarEntryResponse) */
 export interface CalendarEntry {
   id: number
@@ -186,39 +191,9 @@ export interface LunarDate {
   label: string // "10.23", 윤달이면 "윤6.1"
 }
 
-/** 서버 오류 (RFC 9457 Problem Details) 를 담는 예외 */
-export class ApiError extends Error {
-  readonly status: number
-
-  constructor(status: number, message: string) {
-    super(message)
-    this.status = status
-  }
-}
-
+/** 로그인이 필요한 요청. 토큰 붙이기와 갱신은 auth.ts 가 한다 */
 async function request<T>(path: string, init?: RequestInit): Promise<T> {
-  let res: Response
-  try {
-    res = await fetch(path, {
-      ...init,
-      headers: init?.body ? { 'Content-Type': 'application/json' } : undefined,
-    })
-  } catch {
-    throw new ApiError(0, '서버에 연결할 수 없어요. 캘린더 서버가 실행 중인지 확인해 주세요.')
-  }
-
-  if (!res.ok) {
-    // 서버는 오류를 { title, status, detail } 형식으로 돌려준다
-    const problem = await res.json().catch(() => null)
-    throw new ApiError(res.status, problem?.detail ?? `요청 실패 (${res.status})`)
-  }
-  return res.status === 204 ? (undefined as T) : res.json()
-}
-
-/** 화면에 보일 오류 문장 */
-export function errorMessage(e: unknown): string {
-  if (e instanceof ApiError) return e.message
-  return '알 수 없는 오류가 발생했어요.'
+  return readBody<T>(await authorizedFetch(path, init))
 }
 
 export const calendarApi = {
