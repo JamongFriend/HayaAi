@@ -18,23 +18,31 @@ public class AuthService {
 	private final AuthenticationManager authenticationManager;
 	private final AccessTokenProvider accessTokenProvider;
 	private final RefreshTokenService refreshTokenService;
+	private final LoginAttemptLimiter loginAttemptLimiter;
 
 	public AuthService(AuthenticationManager authenticationManager, AccessTokenProvider accessTokenProvider,
-					   RefreshTokenService refreshTokenService) {
+					   RefreshTokenService refreshTokenService, LoginAttemptLimiter loginAttemptLimiter) {
 		this.authenticationManager = authenticationManager;
 		this.accessTokenProvider = accessTokenProvider;
 		this.refreshTokenService = refreshTokenService;
+		this.loginAttemptLimiter = loginAttemptLimiter;
 	}
 
 	/**
 	 * 틀리면 AuthenticationManager 가 던진 AuthenticationException(BadCredentialsException)이 그대로 올라가고,
 	 * 컨트롤러 쪽 예외 처리기가 401 로 바꾼다. 여기서 잡아서 null·false 로 바꾸지 않는다.
+	 *
+	 * @param clientAddress 요청한 쪽의 IP. 시도 횟수를 이 주소별로 센다
+	 * @throws TooManyLoginAttemptsException 시도 횟수를 다 썼을 때. 비밀번호가 맞아도 검사하지 않는다
 	 */
-	public LoginResult login(String username, String password) {
+	public LoginResult login(String username, String password, String clientAddress) {
+		loginAttemptLimiter.acquire(clientAddress);
+
 		// 아직 검증 전인 "아이디·비밀번호 묶음"을 만들어 검사기에 넘긴다
 		Authentication request = UsernamePasswordAuthenticationToken.unauthenticated(username, password);
 		// 맞으면 인증된 Authentication 이 돌아오고, 틀리면 여기서 예외가 던져진다 (아래 토큰 발급까지 오지 않음)
 		Authentication authenticated = authenticationManager.authenticate(request);
+		loginAttemptLimiter.reset(clientAddress);
 
 		// 토큰의 주인(sub)은 입력값이 아니라 검증을 통과한 이름으로
 		String name = authenticated.getName();

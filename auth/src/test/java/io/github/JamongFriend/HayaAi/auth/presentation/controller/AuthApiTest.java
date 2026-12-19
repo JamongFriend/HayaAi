@@ -36,7 +36,8 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 		"haya.auth.password-hash=" + TestAuthValues.PASSWORD_HASH,
 		"haya.auth.jwt.secret=" + TestAuthValues.JWT_SECRET,
 		"haya.auth.jwt.issuer=" + TestAuthValues.ISSUER,
-		"haya.auth.jwt.access-token-ttl=30m"
+		"haya.auth.jwt.access-token-ttl=30m",
+		"haya.auth.login-attempt.max-attempts=1000"   // 테스트가 모두 같은 주소라서 사실상 끈다. 제한은 LoginAttemptApiTest 에서
 })
 @AutoConfigureMockMvc
 class AuthApiTest {

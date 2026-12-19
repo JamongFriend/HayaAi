@@ -19,7 +19,8 @@ import org.springframework.security.web.authentication.HttpStatusEntryPoint;
 import org.springframework.security.web.authentication.UsernamePasswordAuthenticationFilter;
 
 @Configuration
-@EnableConfigurationProperties({AuthProperties.class, JwtProperties.class, RefreshTokenProperties.class})
+@EnableConfigurationProperties({AuthProperties.class, JwtProperties.class,
+        RefreshTokenProperties.class, LoginAttemptProperties.class})
 public class SecurityConfig {
     /**
      * 요청이 지나가는 보안 규칙.

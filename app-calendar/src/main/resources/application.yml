@@ -41,6 +41,10 @@ haya:
     # 리프레시 토큰: 이 기간 동안 한 번도 쓰지 않은 기기는 다시 로그인해야 한다
     refresh-token:
       ttl: 60d
+    # 로그인 시도 제한: 접속 주소(IP)마다 window 동안 max-attempts 번까지. 넘으면 429
+    login-attempt:
+      max-attempts: 5
+      window: 15m
 
 # 공휴일·24절기: 공공데이터포털 "한국천문연구원_특일 정보" 서비스 키. 비워 두면 공휴일·절기 없이 동작한다
 calendar:
