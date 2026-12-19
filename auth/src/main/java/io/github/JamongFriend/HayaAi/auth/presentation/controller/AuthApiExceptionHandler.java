@@ -1,5 +1,6 @@
 package io.github.JamongFriend.HayaAi.auth.presentation.controller;
 
+import io.github.JamongFriend.HayaAi.auth.application.InvalidRefreshTokenException;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ProblemDetail;
 import org.springframework.security.core.AuthenticationException;
@@ -13,6 +14,7 @@ import org.springframework.web.servlet.mvc.method.annotation.ResponseEntityExcep
  * 예: 401 { "type": "about:blank", "title": "Unauthorized", "status": 401, "detail": "아이디 또는 비밀번호가 올바르지 않습니다" }
  *
  * - 로그인 실패 (AuthenticationException)        → 401
+ * - 갱신 실패 (InvalidRefreshTokenException)   → 401
  * - 잘못된 JSON 등 요청 형식 오류                → 400 (ResponseEntityExceptionHandler 가 처리)
  *
  * basePackageClasses 로 범위를 인증 컨트롤러로 한정한다 (캘린더 API 에 영향 없음).
@@ -27,5 +29,11 @@ public class AuthApiExceptionHandler extends ResponseEntityExceptionHandler {
 	@ExceptionHandler(AuthenticationException.class)
 	public ProblemDetail handleAuthenticationFailed(AuthenticationException e) {
 		return ProblemDetail.forStatusAndDetail(HttpStatus.UNAUTHORIZED, "아이디 또는 비밀번호가 올바르지 않습니다");
+	}
+
+	/** 이유(만료, 폐기, 재사용)는 구분하지 않는다. 클라이언트가 할 일은 모두 같다: 다시 로그인 */
+	@ExceptionHandler(InvalidRefreshTokenException.class)
+	public ProblemDetail handleInvalidRefreshToken(InvalidRefreshTokenException e) {
+		return ProblemDetail.forStatusAndDetail(HttpStatus.UNAUTHORIZED, "로그인이 만료되었습니다. 다시 로그인해 주세요");
 	}
 }

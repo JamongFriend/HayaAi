@@ -28,7 +28,7 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.*;
 
 /**
- * 로그인 API + 토큰으로 보호 API 접근 통합 테스트: 보안 필터 체인 + 컨트롤러 + 서비스 + 진짜 JWT 발급·검증까지 (DB·서버 없이 MockMvc).
+ * 로그인 API + 토큰으로 보호 API 접근 통합 테스트: 보안 필터 체인 + 컨트롤러 + 서비스 + 진짜 JWT 발급·검증까지 (서버 없이 MockMvc, DB 는 H2).
  * 계정·키는 .env 대신 테스트 전용 값을 properties 로 넣는다.
  */
 @SpringBootTest(properties = {
@@ -176,5 +176,89 @@ class AuthApiTest {
 
 		mockMvc.perform(get(ProtectedTestController.PATH))   // 세션 없음(STATELESS) → 토큰 없으면 다시 401
 				.andExpect(status().isUnauthorized());
+	}
+
+	// ── 갱신 · 로그아웃 (리프레시 토큰). 만료 등 경우별 확인은 RefreshTokenServiceTest 에서 한다 ──
+
+	private ResultActions postRefreshToken(String path, String refreshToken) throws Exception {
+		return mockMvc.perform(post(path)
+				.contentType(MediaType.APPLICATION_JSON)
+				.content("{\"refreshToken\": \"" + refreshToken + "\"}"));
+	}
+
+	private ResultActions refresh(String refreshToken) throws Exception {
+		return postRefreshToken("/api/auth/refresh", refreshToken);
+	}
+
+	private static String read(ResultActions result, String path) throws Exception {
+		return JsonPath.read(result.andReturn().getResponse().getContentAsString(), path);
+	}
+
+	private String loginForRefreshToken() throws Exception {
+		return read(login(body(USERNAME, PASSWORD)), "$.refreshToken");
+	}
+
+	@Test
+	void 로그인_응답에_리프레시_토큰과_만료_시각이_있다() throws Exception {
+		login(body(USERNAME, PASSWORD))
+				.andExpect(status().isOk())
+				.andExpect(jsonPath("$.refreshToken").isNotEmpty())
+				.andExpect(jsonPath("$.refreshTokenExpiresAt").isNotEmpty());
+	}
+
+	@Test
+	void 액세스_토큰_없이_갱신할_수_있고_새_토큰으로_보호_API를_통과한다() throws Exception {
+		String old = loginForRefreshToken();
+
+		ResultActions result = refresh(old).andExpect(status().isOk());
+
+		assertThat(read(result, "$.refreshToken")).isNotEqualTo(old);
+		callProtected("Bearer " + read(result, "$.accessToken"))
+				.andExpect(status().isOk())
+				.andExpect(jsonPath("$.userId").value(USERNAME));
+	}
+
+	/** 401 을 응답하면서도 폐기는 커밋되어야 한다 (예외 때문에 롤백되면 next 가 계속 통과해 이 테스트가 깨진다) */
+	@Test
+	void 사용한_토큰이_다시_오면_401이고_새로_받은_토큰도_못_쓴다() throws Exception {
+		String old = loginForRefreshToken();
+		String next = read(refresh(old), "$.refreshToken");
+
+		refresh(old).andExpect(status().isUnauthorized());
+
+		refresh(next).andExpect(status().isUnauthorized());
+	}
+
+	@Test
+	void 모르는_토큰으로_갱신하면_로그인_실패와_다른_문구의_401() throws Exception {
+		refresh("unknown")
+				.andExpect(status().isUnauthorized())
+				.andExpect(jsonPath("$.detail").value("로그인이 만료되었습니다. 다시 로그인해 주세요"));
+	}
+
+	@Test
+	void 토큰_값이_없으면_갱신은_401() throws Exception {
+		mockMvc.perform(post("/api/auth/refresh").contentType(MediaType.APPLICATION_JSON).content("{}"))
+				.andExpect(status().isUnauthorized());
+	}
+
+	@Test
+	void 로그아웃하면_204이고_그_토큰으로_갱신할_수_없다() throws Exception {
+		String token = loginForRefreshToken();
+
+		postRefreshToken("/api/auth/logout", token).andExpect(status().isNoContent());
+		postRefreshToken("/api/auth/logout", token).andExpect(status().isNoContent());   // 두 번 불러도 같다
+
+		refresh(token).andExpect(status().isUnauthorized());
+	}
+
+	@Test
+	void 한_기기에서_로그아웃해도_다른_기기의_로그인은_유지된다() throws Exception {
+		String pc = loginForRefreshToken();
+		String phone = loginForRefreshToken();
+
+		postRefreshToken("/api/auth/logout", pc).andExpect(status().isNoContent());
+
+		refresh(phone).andExpect(status().isOk());
 	}
 }

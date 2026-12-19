@@ -35,7 +35,9 @@ public class SecurityConfig {
                 .httpBasic(basic -> basic.disable())
                 .sessionManagement(session -> session.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
                 .authorizeHttpRequests(auth -> auth
-                        .requestMatchers("/api/auth/login", "/error", "/", "/index.html", "/assets/**").permitAll()
+                        // 갱신·로그아웃도 연다: 액세스 토큰이 만료된 뒤에 부르는 주소라서, 리프레시 토큰이 대신 증명한다
+                        .requestMatchers("/api/auth/login", "/api/auth/refresh", "/api/auth/logout").permitAll()
+                        .requestMatchers("/error", "/", "/index.html", "/assets/**").permitAll()
                         .anyRequest().authenticated())
                 .exceptionHandling((ex -> ex.authenticationEntryPoint(new HttpStatusEntryPoint(HttpStatus.UNAUTHORIZED))))
                 .addFilterBefore(new JwtAuthenticationFilter(tokenProvider), UsernamePasswordAuthenticationFilter.class)

@@ -18,6 +18,10 @@ import static io.github.JamongFriend.HayaAi.auth.TestAuthValues.PASSWORD_HASH;
 import static io.github.JamongFriend.HayaAi.auth.TestAuthValues.USERNAME;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
+import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.verifyNoInteractions;
+import static org.mockito.Mockito.when;
 
 /**
  * 로그인 서비스. 검사기(AuthenticationManager)는 SecurityConfig 와 똑같이 조립한 진짜를 쓰고,
@@ -42,18 +46,25 @@ class AuthServiceTest {
 		}
 	}
 
+	private static final IssuedRefreshToken REFRESH =
+			new IssuedRefreshToken("refresh", Instant.parse("2027-02-14T00:00:00Z"));
+
 	private final RecordingTokenProvider tokenProvider = new RecordingTokenProvider();
 	private final AuthenticationManager authenticationManager = new SecurityConfig().authenticationManager(
 			new EnvUserDetailsService(new AuthProperties(USERNAME, PASSWORD_HASH)),
 			new BCryptPasswordEncoder());
-	private final AuthService service = new AuthService(authenticationManager, tokenProvider);
+	private final RefreshTokenService refreshTokenService = mock(RefreshTokenService.class);
+	private final AuthService service = new AuthService(authenticationManager, tokenProvider, refreshTokenService);
 
 	@Test
 	void 맞는_아이디와_비밀번호면_아이디와_토큰을_돌려준다() {
+		when(refreshTokenService.issue(USERNAME)).thenReturn(REFRESH);
+
 		LoginResult result = service.login(USERNAME, PASSWORD);
 
 		assertThat(result.username()).isEqualTo(USERNAME);
 		assertThat(result.accessToken().value()).isEqualTo("token-for-" + USERNAME);
+		assertThat(result.refreshToken()).isEqualTo(REFRESH);
 		assertThat(tokenProvider.issuedTo).containsExactly(USERNAME);
 	}
 
@@ -70,6 +81,7 @@ class AuthServiceTest {
 		assertThatThrownBy(() -> service.login(USERNAME, "wrong"))
 				.isInstanceOf(BadCredentialsException.class);
 		assertThat(tokenProvider.issuedTo).isEmpty();
+		verifyNoInteractions(refreshTokenService);
 	}
 
 	@Test
@@ -78,5 +90,32 @@ class AuthServiceTest {
 		assertThatThrownBy(() -> service.login("nobody", PASSWORD))
 				.isExactlyInstanceOf(BadCredentialsException.class);
 		assertThat(tokenProvider.issuedTo).isEmpty();
+		verifyNoInteractions(refreshTokenService);
+	}
+
+	@Test
+	void 갱신하면_토큰_주인에게_새_액세스_토큰과_새_리프레시_토큰을_준다() {
+		when(refreshTokenService.rotate("old")).thenReturn(Optional.of(new RotatedRefreshToken(USERNAME, REFRESH)));
+
+		LoginResult result = service.refresh("old");
+
+		assertThat(result.username()).isEqualTo(USERNAME);
+		assertThat(result.accessToken().value()).isEqualTo("token-for-" + USERNAME);
+		assertThat(result.refreshToken()).isEqualTo(REFRESH);
+	}
+
+	@Test
+	void 갱신에_실패하면_예외이고_액세스_토큰을_발급하지_않는다() {
+		when(refreshTokenService.rotate("bad")).thenReturn(Optional.empty());
+
+		assertThatThrownBy(() -> service.refresh("bad")).isInstanceOf(InvalidRefreshTokenException.class);
+		assertThat(tokenProvider.issuedTo).isEmpty();
+	}
+
+	@Test
+	void 로그아웃하면_리프레시_토큰을_폐기한다() {
+		service.logout("token");
+
+		verify(refreshTokenService).revoke("token");
 	}
 }
