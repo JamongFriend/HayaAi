@@ -8,9 +8,10 @@ edition = "2021"
 tauri-build = { version = "2", features = [] }
 
 [dependencies]
+serde = { version = "1", features = ["derive"] }
 tauri = { version = "2", features = ["tray-icon"] }
 tauri-plugin-autostart = "2"
 tauri-plugin-single-instance = "2"
 tauri-plugin-window-state = "2"
-# Tauri 에 없는 Windows 기능(맨 앞 창 확인, 마우스 버튼 확인, 바탕화면 메뉴, 자격 증명 관리자)에만 쓴다. tauri 가 쓰는 것과 같은 버전이어야 HWND 타입이 맞는다
-windows = { version = "0.62", features = ["Win32_Foundation", "Win32_Security_Credentials", "Win32_System_Com", "Win32_System_Ole", "Win32_System_Variant", "Win32_UI_Shell", "Win32_UI_Shell_Common", "Win32_UI_Input_KeyboardAndMouse", "Win32_UI_WindowsAndMessaging"] }
+# Tauri 에 없는 Windows 기능(맨 앞 창 확인, 마우스 버튼 확인, 바탕화면 메뉴, 자격 증명 관리자, 글꼴 목록)에만 쓴다. tauri 가 쓰는 것과 같은 버전이어야 HWND 타입이 맞는다
+windows = { version = "0.62", features = ["Win32_Foundation", "Win32_Graphics_DirectWrite", "Win32_Security_Credentials", "Win32_System_Com", "Win32_System_Ole", "Win32_System_Variant", "Win32_UI_Shell", "Win32_UI_Shell_Common", "Win32_UI_Input_KeyboardAndMouse", "Win32_UI_WindowsAndMessaging"] }

@@ -10,6 +10,12 @@ export const isDesktop = isTauri()
 /** 창 가장자리·모서리 방향 */
 export type ResizeDirection = 'North' | 'South' | 'East' | 'West' | 'NorthEast' | 'NorthWest' | 'SouthEast' | 'SouthWest'
 
+/** 이 PC 에 설치된 글꼴 (Rust 쪽 fonts.rs) */
+export interface InstalledFont {
+  name: string
+  korean: boolean // 한글을 그릴 수 있는지
+}
+
 export const desktop = {
   /** 위치·크기 바꾸기 시작/끝. 끝낼 때 위치가 저장된다 */
   setAdjusting: (adjusting: boolean) => invoke<void>('set_adjusting', { adjusting }),
@@ -17,6 +23,9 @@ export const desktop = {
   /** Windows 에 로그인하면 자동으로 켜지는지. Windows 에 등록된 상태를 그대로 묻는다 (DB 에 저장하지 않음) */
   getAutostart: () => invoke<boolean>('get_autostart'),
   setAutostart: (enabled: boolean) => invoke<void>('set_autostart', { enabled }),
+
+  /** 설치된 글꼴 (한글 글꼴 먼저) */
+  listFonts: () => invoke<InstalledFont[]>('list_fonts'),
 
   /** 리프레시 토큰 보관 (Windows 자격 증명 관리자). 직접 부르지 말고 lib/tokenStore.ts 를 쓴다 */
   loadRefreshToken: () => invoke<string | null>('load_refresh_token'),

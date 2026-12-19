@@ -10,6 +10,7 @@
 
 mod autostart;
 mod desktop_menu;
+mod fonts;
 mod server;
 mod token_store;
 mod window;
@@ -38,6 +39,7 @@ fn main() {
             autostart::get_autostart,
             autostart::set_autostart,
             desktop_menu::open_desktop_menu,
+            fonts::list_fonts,
             token_store::load_refresh_token,
             token_store::save_refresh_token,
             token_store::delete_refresh_token,

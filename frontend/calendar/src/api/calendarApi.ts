@@ -1,6 +1,6 @@
 // 캘린더 REST API 클라이언트. 백엔드 CalendarEntryController(/api/entries), CalendarDayController(/api/days),
 // CalendarSettingController(/api/calendar-settings), SpecialDayController(/api/special-days),
-// EntryRecurrenceController(/api/entries/{id}/recurrence), RecurrenceController(/api/recurrences), LunarCalendarController(/api/lunar-dates), FontController(/api/fonts) 와 대응한다.
+// EntryRecurrenceController(/api/entries/{id}/recurrence), RecurrenceController(/api/recurrences), LunarCalendarController(/api/lunar-dates) 와 대응한다.
 
 import { authorizedFetch } from './auth'
 import { readBody } from './http'
@@ -91,12 +91,6 @@ export interface TextStyle {
   bold: boolean
   italic: boolean
   color: string | null
-}
-
-/** 이 PC 에 설치된 글꼴 (FontResponse) */
-export interface InstalledFont {
-  name: string
-  korean: boolean // 한글을 그릴 수 있는지
 }
 
 /** 요일 (java.time.DayOfWeek 이름) */
@@ -238,9 +232,6 @@ export const calendarApi = {
 
   /** 기간의 날짜별 음력 */
   listLunarDates: (from: string, to: string) => request<LunarDate[]>(`/api/lunar-dates?from=${from}&to=${to}`),
-
-  /** 이 PC 에 설치된 글꼴 (한글 글꼴 먼저) */
-  listFonts: () => request<InstalledFont[]>('/api/fonts'),
 
   /** 캘린더 설정 (저장된 게 없으면 서버 기본값) */
   getSettings: () => request<CalendarSettings>('/api/calendar-settings'),

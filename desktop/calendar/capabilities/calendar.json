@@ -7,6 +7,7 @@
   "permissions": [
     "allow-get-autostart",
     "allow-set-autostart",
+    "allow-list-fonts",
     "allow-load-refresh-token",
     "allow-save-refresh-token",
     "allow-delete-refresh-token",

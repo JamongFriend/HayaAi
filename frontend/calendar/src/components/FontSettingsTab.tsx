@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
-import { calendarApi, type CalendarSettings, type InstalledFont, type TextStyle } from '../api/calendarApi'
+import type { CalendarSettings, TextStyle } from '../api/calendarApi'
 import type { ColorTarget } from '../lib/colors'
+import { desktop, isDesktop, type InstalledFont } from '../lib/desktop'
 import { fontFamily } from '../lib/theme'
 import { ColorSection } from './ColorPicker'
 import { FontPicker } from './FontPicker'
@@ -25,11 +26,12 @@ interface Props {
 
 /** 글꼴 및 색상 탭: 글꼴(캘린더 / 항목) / 기타 색상. 투명도는 캘린더 탭에 있다 */
 export function FontSettingsTab({ settings, onChange, onChangeSoon }: Props) {
-  const [fonts, setFonts] = useState<InstalledFont[] | null>(null)
+  const [fonts, setFonts] = useState<InstalledFont[] | null>(isDesktop ? null : []) // 브라우저는 글꼴 목록을 알 수 없다
   const { calendarFont, entryFont, colors } = settings
 
   useEffect(() => {
-    calendarApi
+    if (!isDesktop) return
+    desktop
       .listFonts()
       .then(setFonts)
       .catch(() => setFonts([])) // 목록을 못 받아도 크기·색은 고를 수 있다

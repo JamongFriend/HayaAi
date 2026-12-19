@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
-import type { InstalledFont, TextStyle } from '../api/calendarApi'
+import type { TextStyle } from '../api/calendarApi'
+import { isDesktop, type InstalledFont } from '../lib/desktop'
 import { fontFamily } from '../lib/theme'
 import { ColorSection } from './ColorPicker'
 import { NumberRow, ToggleRow } from './settingsParts'
@@ -65,7 +66,9 @@ export function FontPicker({ value, fonts, onChange, onLive }: Props) {
           />
         ))}
         {fonts === null && <p className="settings-empty">글꼴을 불러오는 중…</p>}
-        {fonts !== null && shown.length === 0 && <p className="settings-empty">찾는 글꼴이 없어요.</p>}
+        {fonts !== null && shown.length === 0 && (
+          <p className="settings-empty">{isDesktop ? '찾는 글꼴이 없어요.' : '다른 글꼴은 데스크톱 창에서 고를 수 있어요.'}</p>
+        )}
       </div>
 
       <NumberRow label="크기 (px)" value={value.size} min={MIN_SIZE} max={MAX_SIZE} onChange={(size) => onChange({ ...value, size })} />
